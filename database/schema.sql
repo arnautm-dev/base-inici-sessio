@@ -41,6 +41,7 @@ create unique index if not exists profiles_username_lower_idx
 
 alter table public.profiles enable row level security;
 grant select on table public.profiles to authenticated;
+grant update on table public.profiles to authenticated;
 
 drop policy if exists "Users can view their own profile" on public.profiles;
 create policy "Users can view their own profile"

@@ -65,6 +65,14 @@ export async function updatePassword(newPassword) {
   if (error) throw error;
 }
 
+export async function updateFullName(fullName) {
+  requireSupabase();
+  const { error } = await supabase.auth.updateUser({
+    data: { full_name: fullName }
+  });
+  if (error) throw error;
+}
+
 export async function resendVerification(email) {
   requireSupabase();
   const { error } = await supabase.auth.resend({
@@ -104,6 +112,15 @@ export async function getProfile(userId) {
     .maybeSingle();
   if (error) throw error;
   return data;
+}
+
+export async function updateProfile(userId, profile) {
+  requireSupabase();
+  const { error } = await supabase
+    .from("profiles")
+    .update(profile)
+    .eq("id", userId);
+  if (error) throw error;
 }
 
 export async function isUsernameAvailable(username) {

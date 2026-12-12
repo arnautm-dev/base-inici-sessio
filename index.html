@@ -188,9 +188,51 @@
             <div><dt>Data de registre</dt><dd id="profile-created-at">—</dd></div>
             <div><dt>Verificació</dt><dd id="profile-verified">—</dd></div>
           </dl>
+          <button id="edit-profile-button" class="button button--secondary" type="button">Modificar les meves dades</button>
           <button id="change-password-button" class="button button--secondary" type="button">Canviar contrasenya</button>
           <button id="delete-account-button" class="button button--danger" type="button">Eliminar compte</button>
           <button id="logout-button" class="button button--ghost" type="button">Tancar sessió</button>
+        </section>
+
+        <section id="screen-edit-profile" class="screen" data-screen hidden>
+          <h1>Modifica les teves dades</h1>
+          <p class="subtitle">El nom d'usuari, el correu i la verificació no es poden modificar</p>
+          <form id="edit-profile-form" novalidate>
+            <div class="field">
+              <label for="edit-full-name">Nom i cognoms</label>
+              <input id="edit-full-name" name="fullName" type="text" autocomplete="name" required />
+              <small class="field-error" data-error-for="edit-full-name"></small>
+            </div>
+            <div class="field">
+              <label for="edit-birth-date">Data de naixement</label>
+              <input id="edit-birth-date" name="birthDate" type="date" required />
+              <small class="field-error" data-error-for="edit-birth-date"></small>
+            </div>
+            <div class="field">
+              <label for="edit-gender">Gènere</label>
+              <select id="edit-gender" name="gender" required>
+                <option value="">Selecciona una opció</option>
+                <option value="home">Home</option>
+                <option value="dona">Dona</option>
+                <option value="no-binari">No-binari</option>
+                <option value="prefereixo-no-dir-ho">Prefereixo no dir-ho</option>
+              </select>
+              <small class="field-error" data-error-for="edit-gender"></small>
+            </div>
+            <div class="field">
+              <label for="edit-phone">Telèfon <span>(opcional)</span></label>
+              <input id="edit-phone" name="phone" type="tel" autocomplete="tel" maxlength="30" />
+              <small class="field-hint">Només l'utilitzarem per a contacte</small>
+              <small class="field-error" data-error-for="edit-phone"></small>
+            </div>
+            <div class="field">
+              <label for="edit-country">País</label>
+              <input id="edit-country" name="country" type="text" autocomplete="country-name" maxlength="80" required />
+              <small class="field-error" data-error-for="edit-country"></small>
+            </div>
+            <button class="button button--primary" type="submit">Desar les dades</button>
+          </form>
+          <nav class="form-links"><a href="#private" id="edit-profile-cancel">Cancel·lar</a></nav>
         </section>
 
         <section id="screen-change-password" class="screen" data-screen hidden>

@@ -53,6 +53,21 @@ export function validateSignup(values) {
   return errors;
 }
 
+export function validateProfile(values) {
+  const errors = {};
+  if (!trimValue(values.fullName)) errors.fullName = "El nom i cognoms són obligatoris.";
+  if (!values.birthDate) errors.birthDate = "La data de naixement és obligatòria.";
+  else if (!/^\d{4}-\d{2}-\d{2}$/.test(values.birthDate) ||
+    Number.isNaN(Date.parse(`${values.birthDate}T00:00:00`)) ||
+    values.birthDate > new Date().toISOString().slice(0, 10)) {
+    errors.birthDate = "Introdueix una data de naixement vàlida.";
+  }
+  if (!values.gender) errors.gender = "Selecciona una opció de gènere.";
+  if (values.phone && values.phone.length > 30) errors.phone = "El telèfon és massa llarg.";
+  if (!values.country?.trim()) errors.country = "El país és obligatori.";
+  return errors;
+}
+
 export function validatePasswordReset(values) {
   const errors = {};
   const passwordError = getPasswordError(values.password);

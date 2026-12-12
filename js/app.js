@@ -4,14 +4,30 @@ import * as validation from "./validation.js";
 import { bindPasswordToggles, clearFieldErrors, clearMessage, setFieldError, setLoading, showMessage, showScreen } from "./ui.js";
 
 let pendingVerificationEmail = "";
+let editableProfile = null;
 
 function formValues(form) {
   return Object.fromEntries(new FormData(form).entries());
 }
 
+function fillEditProfileForm(profile) {
+  document.getElementById("edit-full-name").value = profile?.full_name || "";
+  document.getElementById("edit-birth-date").value = profile?.birth_date || "";
+  document.getElementById("edit-gender").value = profile?.gender || "";
+  document.getElementById("edit-phone").value = profile?.phone || "";
+  document.getElementById("edit-country").value = profile?.country || "";
+  clearFieldErrors(document.getElementById("edit-profile-form"));
+}
+
 function mapError(error) {
   const message = error?.message || "";
   if (error?.code === "EMAIL_NOT_CONFIRMED") return message;
+  if (/row-level security|permission denied|not authorized/i.test(message)) {
+    return "No tens permís per modificar aquestes dades.";
+  }
+  if (/violates.*check constraint|invalid birth date|invalid gender|invalid country/i.test(message)) {
+    return "Alguna dada no té un format vàlid. Revisa el formulari.";
+  }
   if (/invalid login credentials/i.test(message)) return "El correu, l'usuari o la contrasenya no són correctes.";
   if (/email not confirmed/i.test(message)) return "Has de verificar el correu electrònic abans d'iniciar sessió.";
   if (/already registered|user already registered/i.test(message)) return "Aquest correu ja té un compte registrat.";
@@ -21,7 +37,7 @@ function mapError(error) {
   return "No s'ha pogut completar l'operació. Torna-ho a provar.";
 }
 
-async function renderPrivateScreen() {
+async function renderPrivateScreen(targetScreen = "private") {
   try {
     const user = await auth.getCurrentUser();
     if (!user || !user.email_confirmed_at) {
@@ -29,6 +45,7 @@ async function renderPrivateScreen() {
       return;
     }
     const profile = await auth.getProfile(user.id);
+    editableProfile = profile;
     document.getElementById("profile-full-name").textContent = profile?.full_name || "—";
     document.getElementById("profile-username").textContent = profile?.username || "—";
     document.getElementById("profile-email").textContent = user.email || "—";
@@ -44,7 +61,8 @@ async function renderPrivateScreen() {
     document.getElementById("profile-country").textContent = profile?.country || "—";
     document.getElementById("profile-created-at").textContent = new Date(user.created_at).toLocaleDateString("ca-ES");
     document.getElementById("profile-verified").textContent = user.email_confirmed_at ? "Verificat" : "No verificat";
-    showScreen("private");
+    if (targetScreen === "edit-profile") fillEditProfileForm(profile);
+    showScreen(targetScreen);
   } catch (error) {
     showMessage(mapError(error), "error");
   }
@@ -79,8 +97,9 @@ async function checkSessionAndHash() {
   const authenticated = await auth.isAuthenticated();
   if (authenticated) {
     if (hash === "change-password") showScreen("change-password");
+    else if (hash === "edit-profile") await renderPrivateScreen("edit-profile");
     else await renderPrivateScreen();
-  } else if (hash === "login" || !hash || ["private", "change-password"].includes(hash)) {
+  } else if (hash === "login" || !hash || ["private", "change-password", "edit-profile"].includes(hash)) {
     showScreen("login");
   } else {
     showScreen(hash && document.getElementById(`screen-${hash}`) ? hash : "login");
@@ -90,6 +109,7 @@ async function checkSessionAndHash() {
 bindPasswordToggles();
 
 document.getElementById("signup-birth-date").max = new Date().toISOString().slice(0, 10);
+document.getElementById("edit-birth-date").max = new Date().toISOString().slice(0, 10);
 
 document.querySelectorAll("[data-screen-link]").forEach((link) => {
   link.addEventListener("click", (event) => {
@@ -255,6 +275,60 @@ document.getElementById("reset-password-form").addEventListener("submit", async 
 document.getElementById("change-password-button").addEventListener("click", () => {
   clearMessage();
   showScreen("change-password");
+});
+
+document.getElementById("edit-profile-button").addEventListener("click", () => {
+  clearMessage();
+  if (!editableProfile) return;
+  fillEditProfileForm(editableProfile);
+  showScreen("edit-profile");
+});
+
+document.getElementById("edit-profile-cancel").addEventListener("click", (event) => {
+  event.preventDefault();
+  clearMessage();
+  showScreen("private");
+});
+
+document.getElementById("edit-profile-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const values = formValues(form);
+  values.fullName = validation.trimValue(values.fullName);
+  values.country = values.country.trim();
+  values.phone = values.phone.trim();
+  clearFieldErrors(form);
+
+  const errors = validation.validateProfile(values);
+  const idMap = {
+    fullName: "edit-full-name",
+    birthDate: "edit-birth-date",
+    gender: "edit-gender",
+    phone: "edit-phone",
+    country: "edit-country"
+  };
+  Object.entries(errors).forEach(([name, message]) => setFieldError(idMap[name], message));
+  if (Object.keys(errors).length) return;
+
+  const button = form.querySelector("button[type='submit']");
+  setLoading(button, true);
+  try {
+    const user = await auth.getCurrentUser();
+    await auth.updateFullName(values.fullName);
+    await auth.updateProfile(user.id, {
+      full_name: values.fullName,
+      birth_date: values.birthDate,
+      gender: values.gender,
+      phone: values.phone || null,
+      country: values.country
+    });
+    await renderPrivateScreen();
+    showMessage("Les teves dades s'han actualitzat correctament.", "success");
+  } catch (error) {
+    showMessage(mapError(error), "error");
+  } finally {
+    setLoading(button, false);
+  }
 });
 
 document.getElementById("change-password-form").addEventListener("submit", async (event) => {
