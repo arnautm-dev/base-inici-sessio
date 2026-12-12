@@ -66,9 +66,15 @@ async function checkSessionAndHash() {
     return;
   }
 
-  if (await auth.isAuthenticated()) await renderPrivateScreen();
-  else if (hash === "login" || !hash) showScreen("login");
-  else showScreen(hash && document.getElementById(`screen-${hash}`) ? hash : "login");
+  const authenticated = await auth.isAuthenticated();
+  if (authenticated) {
+    if (hash === "change-password") showScreen("change-password");
+    else await renderPrivateScreen();
+  } else if (hash === "login" || !hash || ["private", "change-password"].includes(hash)) {
+    showScreen("login");
+  } else {
+    showScreen(hash && document.getElementById(`screen-${hash}`) ? hash : "login");
+  }
 }
 
 bindPasswordToggles();

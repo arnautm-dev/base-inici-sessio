@@ -90,18 +90,65 @@ input:focus-visible {
 input.is-valid { border-color: var(--success); }
 input.is-invalid { border-color: var(--error); }
 .password-wrap { position: relative; }
-.password-wrap input { padding-right: 78px; }
+.password-wrap input { padding-right: 52px; }
+.password-wrap[data-password-managed] input {
+  color: transparent;
+  caret-color: var(--text);
+  -webkit-text-fill-color: transparent;
+}
+.password-display {
+  position: absolute;
+  top: 1px;
+  right: 47px;
+  left: 13px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  color: var(--text);
+  font: inherit;
+  white-space: pre;
+  pointer-events: none;
+  user-select: none;
+}
+.password-display__text {
+  display: inline-block;
+  min-width: max-content;
+  white-space: pre;
+}
 .password-toggle {
   position: absolute;
   right: 7px;
   top: 7px;
-  min-height: 32px;
+  display: grid;
+  width: 36px;
+  height: 32px;
+  place-items: center;
   border: 0;
   border-radius: 7px;
   background: transparent;
   color: var(--primary);
   cursor: pointer;
-  font-weight: 700;
+}
+.password-toggle:hover { background: #edf4fb; }
+.password-toggle:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+.password-toggle svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.password-toggle__slash {
+  display: none;
+}
+.password-toggle[aria-pressed="true"] .password-toggle__slash {
+  display: block;
 }
 
 .field-hint, .field-error { display: block; margin-top: 5px; font-size: 0.78rem; }

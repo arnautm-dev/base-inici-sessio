@@ -2,8 +2,16 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type"
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS"
 };
+
+function jsonResponse(body: Record<string, unknown>, status: number) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" }
+  });
+}
 
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") {
@@ -11,50 +19,43 @@ Deno.serve(async (request) => {
   }
 
   if (request.method !== "POST") {
-    return new Response(JSON.stringify({ error: "Method not allowed" }), {
-      status: 405,
-      headers: { ...corsHeaders, "Content-Type": "application/json" }
-    });
+    return jsonResponse({ error: "Method not allowed" }, 405);
   }
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!supabaseUrl || !serviceRoleKey) {
-    return new Response(JSON.stringify({ error: "Server configuration missing" }), {
-      status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" }
-    });
+    return jsonResponse({ error: "Server configuration missing" }, 500);
   }
 
   const authHeader = request.headers.get("Authorization");
-  if (!authHeader?.startsWith("Bearer ")) {
-    return new Response(JSON.stringify({ error: "Unauthorized" }), {
-      status: 401,
-      headers: { ...corsHeaders, "Content-Type": "application/json" }
-    });
+  const token = authHeader?.match(/^Bearer\s+(.+)$/i)?.[1];
+  if (!token) {
+    return jsonResponse({ error: "Unauthorized" }, 401);
   }
 
-  const userClient = createClient(supabaseUrl, Deno.env.get("SUPABASE_ANON_KEY") ?? "");
-  const token = authHeader.replace("Bearer ", "");
+  const apiKey = request.headers.get("apikey") ||
+    Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ||
+    Deno.env.get("SUPABASE_ANON_KEY");
+  if (!apiKey) {
+    return jsonResponse({ error: "Server configuration missing" }, 500);
+  }
+
+  const userClient = createClient(supabaseUrl, apiKey, {
+    auth: { autoRefreshToken: false, persistSession: false }
+  });
   const { data: userData, error: userError } = await userClient.auth.getUser(token);
   if (userError || !userData.user) {
-    return new Response(JSON.stringify({ error: "Unauthorized" }), {
-      status: 401,
-      headers: { ...corsHeaders, "Content-Type": "application/json" }
-    });
+    return jsonResponse({ error: "Unauthorized" }, 401);
   }
 
-  const adminClient = createClient(supabaseUrl, serviceRoleKey);
+  const adminClient = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { autoRefreshToken: false, persistSession: false }
+  });
   const { error } = await adminClient.auth.admin.deleteUser(userData.user.id);
   if (error) {
-    return new Response(JSON.stringify({ error: "Could not delete account" }), {
-      status: 400,
-      headers: { ...corsHeaders, "Content-Type": "application/json" }
-    });
+    return jsonResponse({ error: "Could not delete account" }, 500);
   }
 
-  return new Response(JSON.stringify({ deleted: true }), {
-    status: 200,
-    headers: { ...corsHeaders, "Content-Type": "application/json" }
-  });
+  return jsonResponse({ deleted: true }, 200);
 });

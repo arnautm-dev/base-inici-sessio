@@ -104,6 +104,7 @@ export async function deleteAccount() {
   requireSupabase();
   const { data, error } = await supabase.functions.invoke("delete-account");
   if (error) throw error;
-  await supabase.auth.signOut();
+  const { error: signOutError } = await supabase.auth.signOut({ scope: "local" });
+  if (signOutError) throw signOutError;
   return data;
 }

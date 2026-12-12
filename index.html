@@ -30,7 +30,10 @@
               <label for="login-password">Contrasenya</label>
               <div class="password-wrap">
                 <input id="login-password" name="password" type="password" autocomplete="current-password" required />
-                <button class="password-toggle" type="button" data-password-toggle="login-password" aria-label="Mostra la contrasenya">Mostrar</button>
+                <span class="password-display" data-password-display aria-hidden="true"><span class="password-display__text"></span></span>
+                <button class="password-toggle" type="button" data-password-toggle="login-password" aria-label="Mostra la contrasenya" aria-pressed="false">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.1 12s3.6-7 9.9-7 9.9 7 9.9 7-3.6 7-9.9 7-9.9-7-9.9-7Z"/><circle cx="12" cy="12" r="3"/><path class="password-toggle__slash" d="m3 3 18 18"/></svg>
+                </button>
               </div>
               <small class="field-error" data-error-for="login-password"></small>
             </div>
@@ -66,7 +69,10 @@
               <label for="signup-password">Contrasenya</label>
               <div class="password-wrap">
                 <input id="signup-password" name="password" type="password" autocomplete="new-password" minlength="8" required />
-                <button class="password-toggle" type="button" data-password-toggle="signup-password" aria-label="Mostra la contrasenya">Mostrar</button>
+                <span class="password-display" data-password-display aria-hidden="true"><span class="password-display__text"></span></span>
+                <button class="password-toggle" type="button" data-password-toggle="signup-password" aria-label="Mostra la contrasenya" aria-pressed="false">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.1 12s3.6-7 9.9-7 9.9 7 9.9 7-3.6 7-9.9 7-9.9-7-9.9-7Z"/><circle cx="12" cy="12" r="3"/><path class="password-toggle__slash" d="m3 3 18 18"/></svg>
+                </button>
               </div>
               <small class="field-hint">Mínim 8 caràcters, amb majúscula, minúscula i número</small>
               <small class="field-error" data-error-for="signup-password"></small>
@@ -75,7 +81,10 @@
               <label for="signup-password-confirm">Confirma la contrasenya</label>
               <div class="password-wrap">
                 <input id="signup-password-confirm" name="passwordConfirm" type="password" autocomplete="new-password" required />
-                <button class="password-toggle" type="button" data-password-toggle="signup-password-confirm" aria-label="Mostra la confirmació">Mostrar</button>
+                <span class="password-display" data-password-display aria-hidden="true"><span class="password-display__text"></span></span>
+                <button class="password-toggle" type="button" data-password-toggle="signup-password-confirm" aria-label="Mostra la confirmació" aria-pressed="false">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.1 12s3.6-7 9.9-7 9.9 7 9.9 7-3.6 7-9.9 7-9.9-7-9.9-7Z"/><circle cx="12" cy="12" r="3"/><path class="password-toggle__slash" d="m3 3 18 18"/></svg>
+                </button>
               </div>
               <small class="field-error" data-error-for="signup-password-confirm"></small>
             </div>
@@ -115,7 +124,10 @@
               <label for="new-password">Nova contrasenya</label>
               <div class="password-wrap">
                 <input id="new-password" name="password" type="password" autocomplete="new-password" minlength="8" required />
-                <button class="password-toggle" type="button" data-password-toggle="new-password" aria-label="Mostra la contrasenya">Mostrar</button>
+                <span class="password-display" data-password-display aria-hidden="true"><span class="password-display__text"></span></span>
+                <button class="password-toggle" type="button" data-password-toggle="new-password" aria-label="Mostra la contrasenya" aria-pressed="false">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.1 12s3.6-7 9.9-7 9.9 7 9.9 7-3.6 7-9.9 7-9.9-7-9.9-7Z"/><circle cx="12" cy="12" r="3"/><path class="password-toggle__slash" d="m3 3 18 18"/></svg>
+                </button>
               </div>
               <small class="field-hint">Mínim 8 caràcters, amb majúscula, minúscula i número</small>
               <small class="field-error" data-error-for="new-password"></small>
@@ -124,7 +136,10 @@
               <label for="new-password-confirm">Confirma la nova contrasenya</label>
               <div class="password-wrap">
                 <input id="new-password-confirm" name="passwordConfirm" type="password" autocomplete="new-password" required />
-                <button class="password-toggle" type="button" data-password-toggle="new-password-confirm" aria-label="Mostra la confirmació">Mostrar</button>
+                <span class="password-display" data-password-display aria-hidden="true"><span class="password-display__text"></span></span>
+                <button class="password-toggle" type="button" data-password-toggle="new-password-confirm" aria-label="Mostra la confirmació" aria-pressed="false">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.1 12s3.6-7 9.9-7 9.9 7 9.9 7-3.6 7-9.9 7-9.9-7-9.9-7Z"/><circle cx="12" cy="12" r="3"/><path class="password-toggle__slash" d="m3 3 18 18"/></svg>
+                </button>
               </div>
               <small class="field-error" data-error-for="new-password-confirm"></small>
             </div>
@@ -153,7 +168,10 @@
               <label for="change-new-password">Nova contrasenya</label>
               <div class="password-wrap">
                 <input id="change-new-password" name="password" type="password" autocomplete="new-password" minlength="8" required />
-                <button class="password-toggle" type="button" data-password-toggle="change-new-password" aria-label="Mostra la contrasenya">Mostrar</button>
+                <span class="password-display" data-password-display aria-hidden="true"><span class="password-display__text"></span></span>
+                <button class="password-toggle" type="button" data-password-toggle="change-new-password" aria-label="Mostra la contrasenya" aria-pressed="false">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.1 12s3.6-7 9.9-7 9.9 7 9.9 7-3.6 7-9.9 7-9.9-7-9.9-7Z"/><circle cx="12" cy="12" r="3"/><path class="password-toggle__slash" d="m3 3 18 18"/></svg>
+                </button>
               </div>
               <small class="field-error" data-error-for="change-new-password"></small>
             </div>
@@ -161,7 +179,10 @@
               <label for="change-password-confirm">Confirma la contrasenya</label>
               <div class="password-wrap">
                 <input id="change-password-confirm" name="passwordConfirm" type="password" autocomplete="new-password" required />
-                <button class="password-toggle" type="button" data-password-toggle="change-password-confirm" aria-label="Mostra la confirmació">Mostrar</button>
+                <span class="password-display" data-password-display aria-hidden="true"><span class="password-display__text"></span></span>
+                <button class="password-toggle" type="button" data-password-toggle="change-password-confirm" aria-label="Mostra la confirmació" aria-pressed="false">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.1 12s3.6-7 9.9-7 9.9 7 9.9 7-3.6 7-9.9 7-9.9-7-9.9-7Z"/><circle cx="12" cy="12" r="3"/><path class="password-toggle__slash" d="m3 3 18 18"/></svg>
+                </button>
               </div>
               <small class="field-error" data-error-for="change-password-confirm"></small>
             </div>

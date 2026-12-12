@@ -50,15 +50,14 @@ El fitxer `netlify.toml` configura publicació estàtica i fallback.
 
 L'eliminació requereix privilegis administratius i mai s'ha d'executar amb `service_role` al navegador.
 
-La preparació està a [`supabase/functions/delete-account/index.ts`](supabase/functions/delete-account/index.ts):
+La funció [`supabase/functions/delete-account/index.ts`](supabase/functions/delete-account/index.ts) valida el token de sessió amb Supabase Auth i elimina l'usuari amb `auth.admin.deleteUser` al servidor. La clau `service_role` mai no s'envia al navegador.
 
 1. Installa i inicia la CLI oficial de Supabase.
 2. Vincula el projecte amb `supabase link --project-ref <project-ref>`.
-3. Desa el secret: `supabase secrets set SUPABASE_ANON_KEY=<anon-key>`.
-4. Deploya:
+3. Deploya:
    `supabase functions deploy delete-account --no-verify-jwt`
 
-Com que la funció valida el JWT manualment amb `getUser`, es pot desplegar amb `--no-verify-jwt`. A **Supabase Edge Functions**, assegura't que els secrets automàtics `SUPABASE_URL` i `SUPABASE_SERVICE_ROLE_KEY` estan disponibles.
+`--no-verify-jwt` desactiva només la validació del gateway: la funció comprova el token amb `auth.getUser` abans d'eliminar res. La clau pública `apikey` arriba a la funció amb `supabase.functions.invoke`; no cal desar-la com a secret. A **Supabase Edge Functions**, comprova que hi siguin disponibles els secrets `SUPABASE_URL` i `SUPABASE_SERVICE_ROLE_KEY`.
 
 Sense desplegar aquesta funció, el botó mostra un error i no simula una eliminació real.
 

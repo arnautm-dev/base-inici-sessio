@@ -48,12 +48,65 @@ export function clearFieldErrors(form) {
 
 export function bindPasswordToggles(root = document) {
   root.querySelectorAll("[data-password-toggle]").forEach((button) => {
+    const input = document.getElementById(button.dataset.passwordToggle);
+    const wrapper = button.closest(".password-wrap");
+    const display = wrapper.querySelector("[data-password-display]");
+    const displayText = display.querySelector(".password-display__text");
+    const showLabel = button.getAttribute("aria-label");
+    const hideLabel = showLabel.replace(/^Mostra/, "Amaga");
+    let visible = false;
+    let revealedIndex = -1;
+    let hideTimeout;
+    let characterTimeout;
+
+    wrapper.dataset.passwordManaged = "";
+
+    function render() {
+      displayText.replaceChildren();
+      Array.from(input.value).forEach((character, index) => {
+        const characterDisplay = document.createElement("span");
+        characterDisplay.textContent = visible || index === revealedIndex ? character : "•";
+        displayText.append(characterDisplay);
+      });
+      displayText.style.transform = `translateX(-${input.scrollLeft}px)`;
+      button.setAttribute("aria-pressed", String(visible));
+      button.setAttribute("aria-label", visible ? hideLabel : showLabel);
+    }
+
     button.addEventListener("click", () => {
-      const input = document.getElementById(button.dataset.passwordToggle);
-      const visible = input.type === "text";
-      input.type = visible ? "password" : "text";
-      button.textContent = visible ? "Mostrar" : "Amagar";
-      button.setAttribute("aria-label", visible ? "Mostra la contrasenya" : "Amaga la contrasenya");
+      if (visible) {
+        visible = false;
+        clearTimeout(hideTimeout);
+        clearTimeout(characterTimeout);
+        revealedIndex = -1;
+      } else {
+        visible = true;
+        clearTimeout(hideTimeout);
+        hideTimeout = setTimeout(() => {
+          visible = false;
+          render();
+        }, 3000);
+      }
+      render();
     });
+
+    input.addEventListener("input", (event) => {
+      clearTimeout(characterTimeout);
+      revealedIndex = -1;
+
+      if (["insertText", "insertCompositionText"].includes(event.inputType) && event.data) {
+        const cursor = input.selectionStart ?? input.value.length;
+        revealedIndex = Math.max(0, Array.from(input.value.slice(0, cursor)).length - 1);
+        characterTimeout = setTimeout(() => {
+          revealedIndex = -1;
+          render();
+        }, 700);
+      }
+
+      render();
+    });
+
+    input.addEventListener("scroll", render);
+    render();
   });
 }
