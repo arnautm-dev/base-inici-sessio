@@ -12,7 +12,7 @@ function formValues(form) {
 function mapError(error) {
   const message = error?.message || "";
   if (error?.code === "EMAIL_NOT_CONFIRMED") return message;
-  if (/invalid login credentials/i.test(message)) return "El correu o la contrasenya no són correctes.";
+  if (/invalid login credentials/i.test(message)) return "El correu, l'usuari o la contrasenya no són correctes.";
   if (/email not confirmed/i.test(message)) return "Has de verificar el correu electrònic abans d'iniciar sessió.";
   if (/already registered|user already registered/i.test(message)) return "Aquest correu ja té un compte registrat.";
   if (/password/i.test(message) && /weak/i.test(message)) return "Escull una contrasenya més segura.";
@@ -103,7 +103,7 @@ document.getElementById("login-form").addEventListener("submit", async (event) =
     clearMessage();
     await renderPrivateScreen();
   } catch (error) {
-    pendingVerificationEmail = values.email.trim();
+    pendingVerificationEmail = error.email || values.email.trim();
     showMessage(mapError(error), "error");
   } finally {
     setLoading(button, false);

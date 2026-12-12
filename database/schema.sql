@@ -106,5 +106,23 @@ as $$
     );
 $$;
 
+-- Resolves a username to the email used by Supabase Password authentication.
+create or replace function public.get_email_by_username(p_username text)
+returns text
+language sql
+security definer
+set search_path = public, auth
+stable
+as $$
+  select u.email
+  from public.profiles p
+  join auth.users u on u.id = p.id
+  where lower(p.username) = lower(p_username)
+  limit 1;
+$$;
+
+revoke all on function public.get_email_by_username(text) from public, anon, authenticated;
+grant execute on function public.get_email_by_username(text) to anon, authenticated;
+
 revoke all on function public.is_username_available(text) from public, anon, authenticated;
 grant execute on function public.is_username_available(text) to anon, authenticated;

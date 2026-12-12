@@ -21,8 +21,10 @@ export function getPasswordError(password) {
 
 export function validateLogin(values) {
   const errors = {};
-  if (!values.email) errors.email = "El correu electrònic és obligatori.";
-  else if (!isValidEmail(values.email)) errors.email = "Introdueix un correu vàlid.";
+  if (!values.email) errors.email = "El correu electrònic o usuari és obligatori.";
+  else if (!isValidEmail(values.email) && !isValidUsername(values.email)) {
+    errors.email = "Introdueix un correu vàlid o un nom d'usuari vàlid.";
+  }
   if (!values.password) errors.password = "La contrasenya és obligatòria.";
   return errors;
 }

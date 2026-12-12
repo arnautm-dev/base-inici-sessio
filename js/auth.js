@@ -19,14 +19,27 @@ export async function signUp({ fullName, username, email, password }) {
   return data;
 }
 
-export async function signIn(email, password) {
+async function resolveLoginEmail(identifier) {
+  if (identifier.includes("@")) return identifier;
+
+  const { data, error } = await supabase.rpc("get_email_by_username", {
+    p_username: identifier
+  });
+  if (error) throw error;
+  return data || null;
+}
+
+export async function signIn(identifier, password) {
   requireSupabase();
+  const email = await resolveLoginEmail(identifier);
+  if (!email) throw new Error("Invalid login credentials");
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) throw error;
   if (!data.user.email_confirmed_at) {
     await supabase.auth.signOut();
     const unverified = new Error("Has de verificar el correu electrònic abans d'iniciar sessió.");
     unverified.code = "EMAIL_NOT_CONFIRMED";
+    unverified.email = email;
     throw unverified;
   }
   return data;
