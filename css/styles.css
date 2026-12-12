@@ -208,6 +208,18 @@ select.is-invalid { border-color: var(--error); }
 }
 .profile-list dt { color: var(--muted); }
 .profile-list dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.profile-email {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.verified-mark {
+  color: var(--success);
+  font-size: 1.1rem;
+  line-height: 1;
+  font-weight: 800;
+}
+.verified-mark[hidden] { display: none; }
 
 .dialog {
   width: min(calc(100% - 32px), 420px);

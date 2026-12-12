@@ -49,6 +49,7 @@ async function renderPrivateScreen(targetScreen = "private") {
     document.getElementById("profile-full-name").textContent = profile?.full_name || "—";
     document.getElementById("profile-username").textContent = profile?.username || "—";
     document.getElementById("profile-email").textContent = user.email || "—";
+    document.getElementById("profile-email-verified").hidden = !user.email_confirmed_at;
     document.getElementById("profile-birth-date").textContent = profile?.birth_date || "—";
     const genderLabels = {
       home: "Home",
@@ -60,7 +61,6 @@ async function renderPrivateScreen(targetScreen = "private") {
     document.getElementById("profile-phone").textContent = profile?.phone || "No proporcionat";
     document.getElementById("profile-country").textContent = profile?.country || "—";
     document.getElementById("profile-created-at").textContent = new Date(user.created_at).toLocaleDateString("ca-ES");
-    document.getElementById("profile-verified").textContent = user.email_confirmed_at ? "Verificat" : "No verificat";
     if (targetScreen === "edit-profile") fillEditProfileForm(profile);
     showScreen(targetScreen);
   } catch (error) {
