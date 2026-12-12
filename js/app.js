@@ -1,0 +1,307 @@
+import { supabase, supabaseConfigured } from "./supabase.js";
+import * as auth from "./auth.js";
+import * as validation from "./validation.js";
+import { bindPasswordToggles, clearFieldErrors, clearMessage, setFieldError, setLoading, showMessage, showScreen } from "./ui.js";
+
+let pendingVerificationEmail = "";
+
+function formValues(form) {
+  return Object.fromEntries(new FormData(form).entries());
+}
+
+function mapError(error) {
+  const message = error?.message || "";
+  if (error?.code === "EMAIL_NOT_CONFIRMED") return message;
+  if (/invalid login credentials/i.test(message)) return "El correu o la contrasenya no són correctes.";
+  if (/email not confirmed/i.test(message)) return "Has de verificar el correu electrònic abans d'iniciar sessió.";
+  if (/already registered|user already registered/i.test(message)) return "Aquest correu ja té un compte registrat.";
+  if (/password/i.test(message) && /weak/i.test(message)) return "Escull una contrasenya més segura.";
+  if (/expired|otp_expired/i.test(message)) return "L'enllaç ha caducat o no és vàlid. Sol·licita'n un de nou.";
+  if (/rate limit|too many requests/i.test(message)) return "Has fet massa intents. Espera uns minuts abans de tornar-ho a provar.";
+  return "No s'ha pogut completar l'operació. Torna-ho a provar.";
+}
+
+async function renderPrivateScreen() {
+  try {
+    const user = await auth.getCurrentUser();
+    if (!user || !user.email_confirmed_at) {
+      showScreen("login");
+      return;
+    }
+    const profile = await auth.getProfile(user.id);
+    document.getElementById("profile-full-name").textContent = profile?.full_name || "—";
+    document.getElementById("profile-username").textContent = profile?.username || "—";
+    document.getElementById("profile-email").textContent = user.email || "—";
+    document.getElementById("profile-created-at").textContent = new Date(user.created_at).toLocaleDateString("ca-ES");
+    document.getElementById("profile-verified").textContent = user.email_confirmed_at ? "Verificat" : "No verificat";
+    showScreen("private");
+  } catch (error) {
+    showMessage(mapError(error), "error");
+  }
+}
+
+async function checkSessionAndHash() {
+  if (!supabaseConfigured) {
+    showScreen("login");
+    showMessage("Configura les credencials públiques de Supabase a js/config.js.", "error");
+    return;
+  }
+
+  const hash = window.location.hash.replace("#", "");
+  if (hash === "reset-password") {
+    const session = await auth.getCurrentSession();
+    if (session) showScreen("reset-password");
+    else {
+      showScreen("reset-request");
+      showMessage("L'enllaç no és vàlid o ha caducat. Sol·licita'n un de nou.", "error");
+    }
+    return;
+  }
+  if (hash === "signup") {
+    showScreen("signup");
+    return;
+  }
+  if (hash === "reset-request") {
+    showScreen("reset-request");
+    return;
+  }
+
+  if (await auth.isAuthenticated()) await renderPrivateScreen();
+  else if (hash === "login" || !hash) showScreen("login");
+  else showScreen(hash && document.getElementById(`screen-${hash}`) ? hash : "login");
+}
+
+bindPasswordToggles();
+
+document.querySelectorAll("[data-screen-link]").forEach((link) => {
+  link.addEventListener("click", (event) => {
+    event.preventDefault();
+    clearMessage();
+    showScreen(link.dataset.screenLink);
+  });
+});
+
+document.getElementById("login-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const values = formValues(form);
+  clearFieldErrors(form);
+  const errors = validation.validateLogin(values);
+  Object.entries(errors).forEach(([name, message]) => setFieldError(name === "email" ? "login-email" : "login-password", message));
+  if (Object.keys(errors).length) return;
+
+  const button = form.querySelector("button[type='submit']");
+  setLoading(button, true);
+  try {
+    await auth.signIn(values.email.trim(), values.password);
+    clearMessage();
+    await renderPrivateScreen();
+  } catch (error) {
+    pendingVerificationEmail = values.email.trim();
+    showMessage(mapError(error), "error");
+  } finally {
+    setLoading(button, false);
+  }
+});
+
+const signupForm = document.getElementById("signup-form");
+signupForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const values = formValues(signupForm);
+  values.fullName = validation.trimValue(values.fullName);
+  values.username = values.username.trim();
+  clearFieldErrors(signupForm);
+  const errors = validation.validateSignup(values);
+  const idMap = {
+    fullName: "signup-full-name",
+    username: "signup-username",
+    email: "signup-email",
+    password: "signup-password",
+    passwordConfirm: "signup-password-confirm"
+  };
+  Object.entries(errors).forEach(([name, message]) => setFieldError(idMap[name], message));
+  if (Object.keys(errors).length) return;
+
+  const button = signupForm.querySelector("button[type='submit']");
+  setLoading(button, true);
+  try {
+    const available = await auth.isUsernameAvailable(values.username);
+    if (!available) {
+      setFieldError("signup-username", "Aquest nom d'usuari ja està en ús.");
+      return;
+    }
+    await auth.signUp({
+      fullName: values.fullName,
+      username: values.username,
+      email: values.email.trim(),
+      password: values.password
+    });
+    pendingVerificationEmail = values.email.trim();
+    document.getElementById("verification-email").textContent = pendingVerificationEmail;
+    showScreen("verification");
+  } catch (error) {
+    showMessage(mapError(error), "error");
+  } finally {
+    setLoading(button, false);
+  }
+});
+
+signupForm.querySelectorAll("input").forEach((input) => {
+  input.addEventListener("input", () => {
+    const values = formValues(signupForm);
+    const errors = validation.validateSignup(values);
+    const idMap = {
+      fullName: "signup-full-name",
+      username: "signup-username",
+      email: "signup-email",
+      password: "signup-password",
+      passwordConfirm: "signup-password-confirm"
+    };
+    Object.entries(idMap).forEach(([name, inputId]) => {
+      const field = document.getElementById(inputId);
+      if (field.value) setFieldError(inputId, errors[name] || "");
+      else setFieldError(inputId, "");
+    });
+  });
+});
+
+document.getElementById("resend-verification").addEventListener("click", async (event) => {
+  const button = event.currentTarget;
+  setLoading(button, true);
+  try {
+    await auth.resendVerification(pendingVerificationEmail);
+    showMessage("Hem tornat a enviar el correu de verificació.", "success");
+  } catch (error) {
+    showMessage(mapError(error), "error");
+  } finally {
+    setLoading(button, false);
+  }
+});
+
+document.getElementById("reset-request-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const values = formValues(form);
+  clearFieldErrors(form);
+  setFieldError("reset-email", !values.email ? "El correu electrònic és obligatori." :
+    validation.isValidEmail(values.email) ? "" : "Introdueix un correu vàlid.");
+  if (!validation.isValidEmail(values.email)) return;
+  const button = form.querySelector("button[type='submit']");
+  setLoading(button, true);
+  try {
+    await auth.resetPassword(values.email.trim());
+  } catch (error) {
+    // Do not reveal whether the address exists.
+  } finally {
+    setLoading(button, false);
+  }
+  showMessage("Si el compte existeix, rebràs un correu amb les instruccions.", "success");
+});
+
+document.getElementById("reset-password-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const values = formValues(form);
+  clearFieldErrors(form);
+  const errors = validation.validatePasswordReset(values);
+  if (errors.password) setFieldError("new-password", errors.password);
+  if (errors.passwordConfirm) setFieldError("new-password-confirm", errors.passwordConfirm);
+  if (Object.keys(errors).length) return;
+  const button = form.querySelector("button[type='submit']");
+  setLoading(button, true);
+  try {
+    await auth.updatePassword(values.password);
+    showMessage("La contrasenya s'ha actualitzat correctament.", "success");
+    showScreen("login");
+  } catch (error) {
+    showMessage(mapError(error), "error");
+  } finally {
+    setLoading(button, false);
+  }
+});
+
+document.getElementById("change-password-button").addEventListener("click", () => {
+  clearMessage();
+  showScreen("change-password");
+});
+
+document.getElementById("change-password-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const values = formValues(form);
+  clearFieldErrors(form);
+  const errors = validation.validatePasswordReset(values);
+  if (errors.password) setFieldError("change-new-password", errors.password);
+  if (errors.passwordConfirm) setFieldError("change-password-confirm", errors.passwordConfirm);
+  if (Object.keys(errors).length) return;
+  const button = form.querySelector("button[type='submit']");
+  setLoading(button, true);
+  try {
+    await auth.updatePassword(values.password);
+    showScreen("private");
+    showMessage("La contrasenya s'ha actualitzat correctament.", "success");
+  } catch (error) {
+    showMessage(mapError(error), "error");
+  } finally {
+    setLoading(button, false);
+  }
+});
+
+document.getElementById("logout-button").addEventListener("click", async (event) => {
+  const button = event.currentTarget;
+  setLoading(button, true);
+  try {
+    await auth.signOut();
+    clearMessage();
+    showScreen("login");
+  } catch (error) {
+    showMessage(mapError(error), "error");
+  } finally {
+    setLoading(button, false);
+  }
+});
+
+const deleteDialog = document.getElementById("delete-account-dialog");
+document.getElementById("delete-account-button").addEventListener("click", () => {
+  document.getElementById("delete-confirmation").value = "";
+  deleteDialog.showModal();
+});
+document.getElementById("delete-cancel").addEventListener("click", () => deleteDialog.close());
+document.getElementById("delete-account-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const confirmation = document.getElementById("delete-confirmation").value;
+  if (confirmation !== "ELIMINAR") {
+    showMessage("Escriu ELIMINAR exactament per confirmar.", "error");
+    return;
+  }
+  const button = event.currentTarget.querySelector("button[type='submit']");
+  setLoading(button, true);
+  try {
+    await auth.deleteAccount();
+    deleteDialog.close();
+    showScreen("login");
+    showMessage("El compte s'ha eliminat.", "success");
+  } catch (error) {
+    showMessage("L'eliminació no està configurada o no s'ha pogut completar. Consulta el README.", "error");
+  } finally {
+    setLoading(button, false);
+  }
+});
+
+if (supabaseConfigured) {
+  supabase.auth.onAuthStateChange((event) => {
+    if (event === "PASSWORD_RECOVERY") showScreen("reset-password");
+    if (event === "SIGNED_IN") {
+      auth.isAuthenticated().then((authenticated) => {
+        if (authenticated) renderPrivateScreen();
+      });
+    }
+    if (event === "SIGNED_OUT") {
+      const hash = window.location.hash;
+      if (!["#signup", "#reset-request", "#reset-password"].includes(hash)) showScreen("login");
+    }
+  });
+}
+
+window.addEventListener("hashchange", checkSessionAndHash);
+checkSessionAndHash();

@@ -1,0 +1,109 @@
+import { supabase } from "./supabase.js";
+import { APP_URL } from "./config.js";
+
+function requireSupabase() {
+  if (!supabase) throw new Error("Configura SUPABASE_URL i SUPABASE_ANON_KEY a js/config.js.");
+}
+
+export async function signUp({ fullName, username, email, password }) {
+  requireSupabase();
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: {
+      emailRedirectTo: `${APP_URL}#login`,
+      data: { full_name: fullName, username }
+    }
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function signIn(email, password) {
+  requireSupabase();
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) throw error;
+  if (!data.user.email_confirmed_at) {
+    await supabase.auth.signOut();
+    const unverified = new Error("Has de verificar el correu electrònic abans d'iniciar sessió.");
+    unverified.code = "EMAIL_NOT_CONFIRMED";
+    throw unverified;
+  }
+  return data;
+}
+
+export async function signOut() {
+  requireSupabase();
+  const { error } = await supabase.auth.signOut();
+  if (error) throw error;
+}
+
+export async function resetPassword(email) {
+  requireSupabase();
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${APP_URL}#reset-password`
+  });
+  if (error) throw error;
+}
+
+export async function updatePassword(newPassword) {
+  requireSupabase();
+  const { error } = await supabase.auth.updateUser({ password: newPassword });
+  if (error) throw error;
+}
+
+export async function resendVerification(email) {
+  requireSupabase();
+  const { error } = await supabase.auth.resend({
+    type: "signup",
+    email,
+    options: { emailRedirectTo: `${APP_URL}#login` }
+  });
+  if (error) throw error;
+}
+
+export async function getCurrentUser() {
+  requireSupabase();
+  const { data, error } = await supabase.auth.getUser();
+  if (error) throw error;
+  return data.user;
+}
+
+export async function getCurrentSession() {
+  requireSupabase();
+  const { data, error } = await supabase.auth.getSession();
+  if (error) throw error;
+  return data.session;
+}
+
+export async function isAuthenticated() {
+  const session = await getCurrentSession();
+  if (!session) return false;
+  return Boolean(session.user.email_confirmed_at);
+}
+
+export async function getProfile(userId) {
+  requireSupabase();
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("full_name, username, created_at, updated_at")
+    .eq("id", userId)
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+export async function isUsernameAvailable(username) {
+  requireSupabase();
+  const { data, error } = await supabase.rpc("is_username_available", { p_username: username });
+  if (error) throw error;
+  return data === true;
+}
+
+export async function deleteAccount() {
+  requireSupabase();
+  const { data, error } = await supabase.functions.invoke("delete-account");
+  if (error) throw error;
+  await supabase.auth.signOut();
+  return data;
+}
