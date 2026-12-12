@@ -69,7 +69,8 @@ h2 { font-size: 1.25rem; }
   font-weight: 700;
 }
 
-input {
+input,
+select {
   width: 100%;
   min-height: 46px;
   border: 1px solid var(--border);
@@ -81,14 +82,17 @@ input {
   transition: border-color 160ms, box-shadow 160ms;
 }
 
-input:focus-visible {
+input:focus-visible,
+select:focus-visible {
   outline: none;
   border-color: var(--primary);
   box-shadow: 0 0 0 3px rgba(47, 102, 168, 0.13);
 }
 
-input.is-valid { border-color: var(--success); }
-input.is-invalid { border-color: var(--error); }
+input.is-valid,
+select.is-valid { border-color: var(--success); }
+input.is-invalid,
+select.is-invalid { border-color: var(--error); }
 .password-wrap { position: relative; }
 .password-wrap input { padding-right: 52px; }
 .password-wrap[data-password-managed] input {

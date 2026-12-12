@@ -67,6 +67,33 @@
               <small class="field-error" data-error-for="signup-email"></small>
             </div>
             <div class="field">
+              <label for="signup-birth-date">Data de naixement</label>
+              <input id="signup-birth-date" name="birthDate" type="date" required />
+              <small class="field-error" data-error-for="signup-birth-date"></small>
+            </div>
+            <div class="field">
+              <label for="signup-gender">Gènere</label>
+              <select id="signup-gender" name="gender" required>
+                <option value="">Selecciona una opció</option>
+                <option value="home">Home</option>
+                <option value="dona">Dona</option>
+                <option value="no-binari">No-binari</option>
+                <option value="prefereixo-no-dir-ho">Prefereixo no dir-ho</option>
+              </select>
+              <small class="field-error" data-error-for="signup-gender"></small>
+            </div>
+            <div class="field">
+              <label for="signup-phone">Telèfon <span>(opcional)</span></label>
+              <input id="signup-phone" name="phone" type="tel" autocomplete="tel" maxlength="30" />
+              <small class="field-hint">Només l'utilitzarem per a contacte</small>
+              <small class="field-error" data-error-for="signup-phone"></small>
+            </div>
+            <div class="field">
+              <label for="signup-country">País</label>
+              <input id="signup-country" name="country" type="text" autocomplete="country-name" maxlength="80" required />
+              <small class="field-error" data-error-for="signup-country"></small>
+            </div>
+            <div class="field">
               <label for="signup-password">Contrasenya</label>
               <div class="password-wrap">
                 <input id="signup-password" name="password" type="password" autocomplete="new-password" minlength="8" required />
@@ -154,6 +181,10 @@
             <div><dt>Nom</dt><dd id="profile-full-name">—</dd></div>
             <div><dt>Nom d'usuari</dt><dd id="profile-username">—</dd></div>
             <div><dt>Correu</dt><dd id="profile-email">—</dd></div>
+            <div><dt>Data de naixement</dt><dd id="profile-birth-date">—</dd></div>
+            <div><dt>Gènere</dt><dd id="profile-gender">—</dd></div>
+            <div><dt>Telèfon</dt><dd id="profile-phone">—</dd></div>
+            <div><dt>País</dt><dd id="profile-country">—</dd></div>
             <div><dt>Data de registre</dt><dd id="profile-created-at">—</dd></div>
             <div><dt>Verificació</dt><dd id="profile-verified">—</dd></div>
           </dl>

@@ -43,7 +43,7 @@ export function setFieldError(inputId, message) {
 }
 
 export function clearFieldErrors(form) {
-  form.querySelectorAll("input").forEach((input) => setFieldError(input.id, ""));
+  form.querySelectorAll("input, select").forEach((field) => setFieldError(field.id, ""));
 }
 
 export function bindPasswordToggles(root = document) {

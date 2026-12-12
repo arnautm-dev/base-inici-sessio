@@ -5,14 +5,14 @@ function requireSupabase() {
   if (!supabase) throw new Error("Configura SUPABASE_URL i SUPABASE_ANON_KEY a js/config.js.");
 }
 
-export async function signUp({ fullName, username, email, password }) {
+export async function signUp({ fullName, username, email, birthDate, gender, phone, country, password }) {
   requireSupabase();
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: {
       emailRedirectTo: `${APP_URL}#login`,
-      data: { full_name: fullName, username }
+      data: { full_name: fullName, username, birth_date: birthDate, gender, phone: phone || null, country }
     }
   });
   if (error) throw error;
@@ -99,7 +99,7 @@ export async function getProfile(userId) {
   requireSupabase();
   const { data, error } = await supabase
     .from("profiles")
-    .select("full_name, username, created_at, updated_at")
+    .select("full_name, username, birth_date, gender, phone, country, created_at, updated_at")
     .eq("id", userId)
     .maybeSingle();
   if (error) throw error;

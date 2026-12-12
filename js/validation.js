@@ -37,6 +37,15 @@ export function validateSignup(values) {
   else if (!isValidUsername(values.username)) errors.username = "Utilitza 3–30 lletres, números, punts o guions baixos.";
   if (!values.email) errors.email = "El correu electrònic és obligatori.";
   else if (!isValidEmail(values.email)) errors.email = "Introdueix un correu vàlid.";
+  if (!values.birthDate) errors.birthDate = "La data de naixement és obligatòria.";
+  else if (!/^\d{4}-\d{2}-\d{2}$/.test(values.birthDate) ||
+    Number.isNaN(Date.parse(`${values.birthDate}T00:00:00`)) ||
+    values.birthDate > new Date().toISOString().slice(0, 10)) {
+    errors.birthDate = "Introdueix una data de naixement vàlida.";
+  }
+  if (!values.gender) errors.gender = "Selecciona una opció de gènere.";
+  if (values.phone && values.phone.length > 30) errors.phone = "El telèfon és massa llarg.";
+  if (!values.country?.trim()) errors.country = "El país és obligatori.";
   const passwordError = getPasswordError(values.password);
   if (passwordError) errors.password = passwordError;
   if (!values.passwordConfirm) errors.passwordConfirm = "Confirma la contrasenya.";

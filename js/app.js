@@ -32,6 +32,16 @@ async function renderPrivateScreen() {
     document.getElementById("profile-full-name").textContent = profile?.full_name || "—";
     document.getElementById("profile-username").textContent = profile?.username || "—";
     document.getElementById("profile-email").textContent = user.email || "—";
+    document.getElementById("profile-birth-date").textContent = profile?.birth_date || "—";
+    const genderLabels = {
+      home: "Home",
+      dona: "Dona",
+      "no-binari": "No-binari",
+      "prefereixo-no-dir-ho": "Prefereixo no dir-ho"
+    };
+    document.getElementById("profile-gender").textContent = genderLabels[profile?.gender] || "—";
+    document.getElementById("profile-phone").textContent = profile?.phone || "No proporcionat";
+    document.getElementById("profile-country").textContent = profile?.country || "—";
     document.getElementById("profile-created-at").textContent = new Date(user.created_at).toLocaleDateString("ca-ES");
     document.getElementById("profile-verified").textContent = user.email_confirmed_at ? "Verificat" : "No verificat";
     showScreen("private");
@@ -79,6 +89,8 @@ async function checkSessionAndHash() {
 
 bindPasswordToggles();
 
+document.getElementById("signup-birth-date").max = new Date().toISOString().slice(0, 10);
+
 document.querySelectorAll("[data-screen-link]").forEach((link) => {
   link.addEventListener("click", (event) => {
     event.preventDefault();
@@ -122,6 +134,10 @@ signupForm.addEventListener("submit", async (event) => {
     fullName: "signup-full-name",
     username: "signup-username",
     email: "signup-email",
+    birthDate: "signup-birth-date",
+    gender: "signup-gender",
+    phone: "signup-phone",
+    country: "signup-country",
     password: "signup-password",
     passwordConfirm: "signup-password-confirm"
   };
@@ -140,6 +156,10 @@ signupForm.addEventListener("submit", async (event) => {
       fullName: values.fullName,
       username: values.username,
       email: values.email.trim(),
+      birthDate: values.birthDate,
+      gender: values.gender,
+      phone: values.phone.trim(),
+      country: values.country.trim(),
       password: values.password
     });
     pendingVerificationEmail = values.email.trim();
@@ -152,14 +172,18 @@ signupForm.addEventListener("submit", async (event) => {
   }
 });
 
-signupForm.querySelectorAll("input").forEach((input) => {
-  input.addEventListener("input", () => {
+signupForm.querySelectorAll("input, select").forEach((field) => {
+  const validateField = () => {
     const values = formValues(signupForm);
     const errors = validation.validateSignup(values);
     const idMap = {
       fullName: "signup-full-name",
       username: "signup-username",
       email: "signup-email",
+      birthDate: "signup-birth-date",
+      gender: "signup-gender",
+      phone: "signup-phone",
+      country: "signup-country",
       password: "signup-password",
       passwordConfirm: "signup-password-confirm"
     };
@@ -168,7 +192,9 @@ signupForm.querySelectorAll("input").forEach((input) => {
       if (field.value) setFieldError(inputId, errors[name] || "");
       else setFieldError(inputId, "");
     });
-  });
+  };
+  field.addEventListener("input", validateField);
+  field.addEventListener("change", validateField);
 });
 
 document.getElementById("resend-verification").addEventListener("click", async (event) => {
