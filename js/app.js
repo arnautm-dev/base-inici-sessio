@@ -8,6 +8,11 @@ let pendingVerificationEmail = "";
 let editableProfile = null;
 let passwordRecoveryInProgress = false;
 
+const profileServiceLabels = new Map([
+  ["noteflow55", "Noteflow55"],
+  ["estudipro", "EstudiPro"]
+]);
+
 function formValues(form) {
   return Object.fromEntries(new FormData(form).entries());
 }
@@ -19,6 +24,25 @@ function fillEditProfileForm(profile) {
   document.getElementById("edit-phone").value = profile?.phone || "";
   document.getElementById("edit-country").value = profile?.country || "";
   clearFieldErrors(document.getElementById("edit-profile-form"));
+}
+
+function renderProfileServices(services) {
+  const list = document.getElementById("profile-services");
+  const serviceIds = Array.isArray(services) ? services.filter((service) => typeof service === "string") : [];
+
+  list.replaceChildren();
+  if (serviceIds.length === 0) {
+    const item = document.createElement("li");
+    item.textContent = "No tens cap servei autoritzat.";
+    list.append(item);
+    return;
+  }
+
+  serviceIds.forEach((service) => {
+    const item = document.createElement("li");
+    item.textContent = profileServiceLabels.get(service) || service;
+    list.append(item);
+  });
 }
 
 function mapError(error) {
@@ -63,6 +87,7 @@ async function renderPrivateScreen(targetScreen = "private") {
     document.getElementById("profile-phone").textContent = profile?.phone || "No proporcionat";
     document.getElementById("profile-country").textContent = profile?.country || "—";
     document.getElementById("profile-created-at").textContent = new Date(user.created_at).toLocaleDateString("ca-ES");
+    renderProfileServices(profile?.services);
     if (targetScreen === "edit-profile") fillEditProfileForm(profile);
     showScreen(targetScreen);
   } catch (error) {

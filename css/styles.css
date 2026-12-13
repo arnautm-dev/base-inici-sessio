@@ -213,6 +213,23 @@ select.is-invalid { border-color: var(--error); }
   align-items: center;
   gap: 7px;
 }
+.profile-services { margin: 0 0 22px; }
+.profile-services h2 { margin-bottom: 10px; font-size: 1rem; }
+.profile-services__list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.profile-services__list li {
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 10px 12px;
+  background: #f8fafb;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
 .verified-mark {
   color: var(--success);
   font-size: 1.1rem;

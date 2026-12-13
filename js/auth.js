@@ -114,7 +114,7 @@ export async function getProfile(userId) {
   requireSupabase();
   const { data, error } = await supabase
     .from("profiles")
-    .select("full_name, username, birth_date, gender, phone, country, created_at, updated_at")
+    .select("full_name, username, birth_date, gender, phone, country, services, created_at, updated_at")
     .eq("id", userId)
     .maybeSingle();
   if (error) throw error;
