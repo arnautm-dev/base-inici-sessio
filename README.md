@@ -12,10 +12,11 @@ Base estàtica d'autenticació amb HTML, CSS i JavaScript pur. Utilitza Supabase
    - `SUPABASE_ANON_KEY`
 5. A **Authentication > URL Configuration**, defineix:
    - **Site URL**: l'URL local o de producció.
-   - **Redirect URLs**: inclou l'URL local i `https://DOMINI.netlify.app/*`, després també el domini propi.
+   - **Redirect URLs**: inclou l'URL local i `https://DOMINI.netlify.app/*`, després també el domini propi. Assegura't que la configuració permeti el callback de verificació amb el paràmetre `authorization_id`.
 
 L'aplicació utilitza aquests retorns:
 - Verificació i inici de sessió: `#login`
+- Quan el registre s'inicia des d'una sol·licitud OAuth, el retorn de verificació també conserva `authorization_id` per reprendre el consentiment.
 - Recuperació de contrasenya: l'URL base de l'aplicació (Supabase retorna el token de recuperació al fragment de la URL i l'aplicació obre el formulari després de validar la sessió).
 
 ## 2. Configurar el correu
@@ -57,7 +58,28 @@ La pantalla `/oauth/consent` implementa el flux del servidor OAuth de Supabase a
 
 Netlify ha de servir `index.html` per a `/oauth/consent`; el fallback ja està configurat a `netlify.toml`. Els recursos estàtics fan servir rutes absolutes perquè funcionin també en aquesta ruta niada.
 
-## 6. Eliminació segura del compte
+## 6. Registre de serveis OAuth autoritzats
+
+La columna `profiles.services` desa els identificadors interns dels serveis que l’usuari ha autoritzat. Per a una base de dades existent, executa manualment [`database/migrations/20261213_profiles_services.sql`](database/migrations/20261213_profiles_services.sql) a Supabase; per a una instal·lació nova, `database/schema.sql` ja inclou els canvis. La migració manté les dades existents, limita l’`UPDATE` dels usuaris a les altres columnes i exposa una funció SQL que només pot executar `service_role`.
+
+El registre es fa a [`supabase/functions/oauth-consent-approve/index.ts`](supabase/functions/oauth-consent-approve/index.ts): valida el token i la sol·licitud pendent amb Supabase Auth, obté el `client_id` retornat per Auth, aprova la sol·licitud i només llavors registra el servei via RPC. La decisió de rebutjar continua passant directament per `denyAuthorization` i no modifica `services`.
+
+Cal configurar al servidor Supabase les variables `NOTEFLOW55_OAUTH_CLIENT_ID` i `ESTUDIPRO_OAUTH_CLIENT_ID` amb els IDs exactes dels clients OAuth registrats a **Authentication > OAuth Apps**. Aquests valors no són al repositori i no es dedueixen del nom visible del client. Un client no mapejat es rebutja sense aprovar-lo; això evita registrar un nom triat per l’aplicació. Després, deploya `oauth-consent-approve` amb `--no-verify-jwt`; la funció valida el JWT de l’usuari internament i necessita `SUPABASE_SERVICE_ROLE_KEY` només com a secret del backend. No posis aquesta clau a Netlify ni al navegador.
+
+Amb la CLI vinculada al projecte, configura els IDs i desplega la funció:
+
+```powershell
+supabase secrets set NOTEFLOW55_OAUTH_CLIENT_ID="ID_NOTEFLOW55" ESTUDIPRO_OAUTH_CLIENT_ID="ID_ESTUDIPRO"
+supabase functions deploy oauth-consent-approve --no-verify-jwt
+```
+
+Substitueix els dos valors per `Client ID` de cada aplicació al Dashboard.
+
+La URL i la clau administrativa necessàries per la funció són secrets disponibles al runtime d’Edge Functions de Supabase; no cal copiar-les a Netlify.
+
+El projecte no implementa cap procés de revocació OAuth; per tant, no s’ha afegit revocació ni eliminació automàtica de serveis. Si es crea un mecanisme de revocació més endavant, caldrà comptar totes les concessions actives abans de treure un identificador de `services`.
+
+## 7. Eliminació segura del compte
 
 L'eliminació requereix privilegis administratius i mai s'ha d'executar amb `service_role` al navegador.
 
@@ -72,7 +94,7 @@ La funció [`supabase/functions/delete-account/index.ts`](supabase/functions/del
 
 Sense desplegar aquesta funció, el botó mostra un error i no simula una eliminació real.
 
-## 7. Estructura
+## 8. Estructura
 
 - `index.html`: pantalles i formularis.
 - `css/styles.css`: disseny i responsive.
@@ -84,9 +106,11 @@ Sense desplegar aquesta funció, el botó mostra un error i no simula una elimin
 - `js/ui.js`: navegació i components visuals.
 - `js/app.js`: coordinació i gestió d'esdeveniments.
 - `database/schema.sql`: taula, RLS, índex i triggers.
+- `database/migrations/20261213_profiles_services.sql`: migració de serveis OAuth per a projectes existents.
 - `supabase/functions/delete-account`: eliminació administrativa segura.
+- `supabase/functions/oauth-consent-approve`: aprovació i registre segur dels serveis OAuth.
 
-## 8. API reutilitzable
+## 9. API reutilitzable
 
 `js/auth.js` ofereix:
 
@@ -105,14 +129,15 @@ Sense desplegar aquesta funció, el botó mostra un error i no simula una elimin
 
 Per reutilitzar-la, importa les funcions necessàries i deixa `app.js` exclusivament com a adaptador de UI. `auth.js` no accedeix a elements HTML.
 
-## 9. Verificació funcional
+## 10. Verificació funcional
 
-1. Registra un usuari nou i comprova el correu.
-2. Confirma que no pots iniciar sessió abans de verificar.
-3. Verifica amb l'enllaç i inicia sessió.
-4. Recarrega la pàgina i comprova la persistència.
-5. Recupera la contrasenya i prova el nou valor.
-6. Canvia i tanca la sessió.
-7. Comprova les proves RLS des de diferents sessions.
+1. Des de Noteflow55, inicia OAuth amb un correu sense compte, crea'l, verifica el correu i comprova que torna a la mateixa sol·licitud de consentiment.
+2. Registra un usuari nou directament i comprova el correu.
+3. Confirma que no pots iniciar sessió abans de verificar.
+4. Verifica amb l'enllaç i inicia sessió.
+5. Recarrega la pàgina i comprova la persistència.
+6. Recupera la contrasenya i prova el nou valor.
+7. Canvia i tanca la sessió.
+8. Comprova les proves RLS des de diferents sessions.
 
 No exposis mai `SUPABASE_SERVICE_ROLE_KEY` a aquest repositori ni a cap fitxer JavaScript del navegador.

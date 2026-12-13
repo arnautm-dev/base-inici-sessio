@@ -5,13 +5,20 @@ function requireSupabase() {
   if (!supabase) throw new Error("Configura SUPABASE_URL i SUPABASE_ANON_KEY a js/config.js.");
 }
 
-export async function signUp({ fullName, username, email, birthDate, gender, phone, country, password }) {
+function authRedirectUrl(authorizationId) {
+  const redirectUrl = new URL(APP_URL);
+  if (authorizationId) redirectUrl.searchParams.set("authorization_id", authorizationId);
+  redirectUrl.hash = "login";
+  return redirectUrl.toString();
+}
+
+export async function signUp({ fullName, username, email, birthDate, gender, phone, country, password, authorizationId }) {
   requireSupabase();
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: {
-      emailRedirectTo: `${APP_URL}#login`,
+      emailRedirectTo: authRedirectUrl(authorizationId),
       data: { full_name: fullName, username, birth_date: birthDate, gender, phone: phone || null, country }
     }
   });
@@ -73,12 +80,12 @@ export async function updateFullName(fullName) {
   if (error) throw error;
 }
 
-export async function resendVerification(email) {
+export async function resendVerification(email, authorizationId) {
   requireSupabase();
   const { error } = await supabase.auth.resend({
     type: "signup",
     email,
-    options: { emailRedirectTo: `${APP_URL}#login` }
+    options: { emailRedirectTo: authRedirectUrl(authorizationId) }
   });
   if (error) throw error;
 }

@@ -2,7 +2,7 @@ import { supabase, supabaseConfigured } from "./supabase.js";
 import * as auth from "./auth.js";
 import * as validation from "./validation.js";
 import { bindPasswordToggles, clearFieldErrors, clearMessage, setFieldError, setLoading, showMessage, showScreen } from "./ui.js";
-import { hasOAuthAuthorizationRequest, initializeOAuthConsent, isOAuthConsentRoute } from "./oauth-consent.js";
+import { getOAuthAuthorizationId, hasOAuthAuthorizationRequest, initializeOAuthConsent, isOAuthConsentRoute } from "./oauth-consent.js";
 
 let pendingVerificationEmail = "";
 let editableProfile = null;
@@ -199,7 +199,8 @@ signupForm.addEventListener("submit", async (event) => {
       gender: values.gender,
       phone: values.phone.trim(),
       country: values.country.trim(),
-      password: values.password
+      password: values.password,
+      authorizationId: getOAuthAuthorizationId()
     });
     pendingVerificationEmail = values.email.trim();
     document.getElementById("verification-email").textContent = pendingVerificationEmail;
@@ -240,7 +241,7 @@ document.getElementById("resend-verification").addEventListener("click", async (
   const button = event.currentTarget;
   setLoading(button, true);
   try {
-    await auth.resendVerification(pendingVerificationEmail);
+    await auth.resendVerification(pendingVerificationEmail, getOAuthAuthorizationId());
     showMessage("Hem tornat a enviar el correu de verificació.", "success");
   } catch (error) {
     showMessage(mapError(error), "error");

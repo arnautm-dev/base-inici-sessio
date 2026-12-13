@@ -15,6 +15,12 @@ export function hasOAuthAuthorizationRequest() {
   return new URLSearchParams(window.location.search).has("authorization_id");
 }
 
+export function getOAuthAuthorizationId() {
+  const authorizationIds = new URLSearchParams(window.location.search).getAll("authorization_id");
+  if (authorizationIds.length !== 1 || !authorizationIds[0].trim()) return null;
+  return authorizationIds[0];
+}
+
 export function isOAuthConsentRoute() {
   return window.location.pathname.replace(/\/+$/, "") === "/oauth/consent";
 }
@@ -94,14 +100,12 @@ export async function initializeOAuthConsent({ retry = false } = {}) {
   if (state === "error" && !retry) return;
   if (state === "login" && !retry) return;
 
-  const params = new URLSearchParams(window.location.search);
-  const authorizationIds = params.getAll("authorization_id");
-  if (authorizationIds.length !== 1 || !authorizationIds[0].trim()) {
+  const authorizationId = getOAuthAuthorizationId();
+  if (!authorizationId) {
     showConsentError("L’enllaç d’autorització no és vàlid: falta un identificador de sol·licitud.");
     return;
   }
 
-  const authorizationId = authorizationIds[0];
   if (!supabaseConfigured || !supabase) {
     showConsentError("AuthIdenta no està configurat per gestionar sol·licituds OAuth.");
     return;
@@ -196,25 +200,34 @@ async function submitDecision(decision) {
     elements.error.hidden = true;
 
     try {
-        const response = decision === "approve"
-            ? await supabase.auth.oauth.approveAuthorization(currentAuthorizationId)
-            : await supabase.auth.oauth.denyAuthorization(currentAuthorizationId);
+        let redirectUrl;
+        if (decision === "approve") {
+            const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+            if (sessionError) throw sessionError;
+            if (!sessionData.session) throw new Error("La sessió ha caducat. Inicia sessió i torna-ho a provar.");
 
-        if (response.error) {
-            throw response.error;
+            const { data, error } = await supabase.functions.invoke("oauth-consent-approve", {
+                body: {
+                    authorization_id: currentAuthorizationId,
+                    refresh_token: sessionData.session.refresh_token
+                }
+            });
+            if (error) throw error;
+            redirectUrl = data?.redirect_url;
+        } else {
+            const { data, error } = await supabase.auth.oauth.denyAuthorization(currentAuthorizationId);
+            if (error) throw error;
+            redirectUrl = data?.redirect_url;
         }
 
-        if (
-            typeof response.data?.redirect_url !== "string" ||
-            !response.data.redirect_url
-        ) {
+        if (typeof redirectUrl !== "string" || !redirectUrl) {
             throw new Error(
                 "Supabase no ha retornat una destinació vàlida per completar l'autorització."
             );
         }
 
         state = "redirecting";
-        window.location.assign(response.data.redirect_url);
+        window.location.assign(redirectUrl);
 
     } catch (error) {
         state = "ready";
