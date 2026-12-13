@@ -95,6 +95,35 @@ function renderConsent(details, user) {
   elements.content.hidden = false;
 }
 
+async function getRequestErrorMessage(error) {
+  const response = error?.context;
+  if (!response || typeof response.clone !== "function") {
+    return error?.message || "No s’ha pogut processar la decisió.";
+  }
+
+  const responseCopy = response.clone();
+  let responseText;
+  try {
+    responseText = await responseCopy.text();
+  } catch (readError) {
+    return `${error?.message || "Error de la funció"} (HTTP ${response.status}; ${readError.message})`;
+  }
+
+  try {
+    const body = JSON.parse(responseText);
+    const message = body?.error || body?.message;
+    if (typeof message === "string" && message) {
+      return `${message} (HTTP ${response.status})`;
+    }
+  } catch (parseError) {
+    if (!(parseError instanceof SyntaxError)) throw parseError;
+  }
+
+  return responseText.trim()
+    ? `${responseText} (HTTP ${response.status})`
+    : `${error?.message || "Error de la funció"} (HTTP ${response.status})`;
+}
+
 export async function initializeOAuthConsent({ retry = false } = {}) {
   if (state === "loading" || state === "ready" || state === "submitting" || state === "redirecting") return;
   if (state === "error" && !retry) return;
@@ -232,8 +261,7 @@ async function submitDecision(decision) {
     } catch (error) {
         state = "ready";
 
-        elements.error.textContent =
-            error?.message || "No s'ha pogut processar la decisió.";
+        elements.error.textContent = await getRequestErrorMessage(error);
 
         elements.error.hidden = false;
 
