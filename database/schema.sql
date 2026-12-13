@@ -48,15 +48,24 @@ create policy "Users can view their own profile"
   on public.profiles
   for select
   to authenticated
-  using ((select auth.uid()) = id);
+  using (
+    (select auth.uid()) = id
+    and (select auth.jwt() ->> 'client_id') is null
+  );
 
 drop policy if exists "Users can update their own profile" on public.profiles;
 create policy "Users can update their own profile"
   on public.profiles
   for update
   to authenticated
-  using ((select auth.uid()) = id)
-  with check ((select auth.uid()) = id);
+  using (
+    (select auth.uid()) = id
+    and (select auth.jwt() ->> 'client_id') is null
+  )
+  with check (
+    (select auth.uid()) = id
+    and (select auth.jwt() ->> 'client_id') is null
+  );
 
 -- The trigger creates the profile from safe auth metadata.
 create or replace function public.handle_new_user()

@@ -8,7 +8,7 @@ export const supabaseConfigured = isConfigured;
 
 let client = null;
 if (isConfigured) {
-  const module = await import("https://esm.sh/@supabase/supabase-js@2.49.1");
+  const module = await import("https://esm.sh/@supabase/supabase-js@2.120.0");
   client = module.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     auth: {
       persistSession: true,

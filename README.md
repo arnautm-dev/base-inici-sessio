@@ -42,11 +42,22 @@ Obre `http://localhost:8080`. Si fas servir un altre port, afegeix el correu de 
 2. Configura **Build command** buit i **Publish directory** `.`.
 3. Desplega.
 4. Afegeix l'URL generada i el domini propi a Supabase URL Configuration.
-5. Actualitza `APP_URL` es calcula automàticament des de `window.location`.
+5. `APP_URL` apunta automàticament a l'arrel del domini.
 
 El fitxer `netlify.toml` configura publicació estàtica i fallback.
 
-## 5. Eliminació segura del compte
+## 5. Servidor OAuth i consentiment
+
+La pantalla `/oauth/consent` implementa el flux del servidor OAuth de Supabase amb les APIs oficials de `supabase-js` (`getAuthorizationDetails`, `approveAuthorization` i `denyAuthorization`). El projecte carrega `@supabase/supabase-js` 2.120.0 des d’ESM CDN; aquesta versió és necessària per a les APIs del servidor OAuth.
+
+1. A **Authentication > OAuth Server**, activa OAuth Server i defineix **Authorization Path** com `/oauth/consent`.
+2. Comprova que **Site URL** sigui l’origen públic d’AuthIdenta i que Noteflow55 estigui registrada com a Public Client amb els seus Redirect URLs exactes.
+3. Executa o torna a executar [`database/schema.sql`](database/schema.sql) a Supabase. Les polítiques RLS d’`profiles` rebutgen tokens OAuth (`client_id`) i mantenen l’accés de les sessions normals d’AuthIdenta.
+4. Les dades/permisos que es mostren es llegeixen de l’autorització real de Supabase. Els scopes OIDC no concedeixen accés a taules: qualsevol accés de base de dades s’ha de controlar amb polítiques RLS.
+
+Netlify ha de servir `index.html` per a `/oauth/consent`; el fallback ja està configurat a `netlify.toml`. Els recursos estàtics fan servir rutes absolutes perquè funcionin també en aquesta ruta niada.
+
+## 6. Eliminació segura del compte
 
 L'eliminació requereix privilegis administratius i mai s'ha d'executar amb `service_role` al navegador.
 
@@ -61,20 +72,21 @@ La funció [`supabase/functions/delete-account/index.ts`](supabase/functions/del
 
 Sense desplegar aquesta funció, el botó mostra un error i no simula una eliminació real.
 
-## 6. Estructura
+## 7. Estructura
 
 - `index.html`: pantalles i formularis.
 - `css/styles.css`: disseny i responsive.
 - `js/config.js`: única centralització de credencials públiques.
 - `js/supabase.js`: client oficial.
 - `js/auth.js`: API interna d'autenticació reutilitzable.
+- `js/oauth-consent.js`: càrrega i decisions de la pantalla de consentiment OAuth.
 - `js/validation.js`: validacions compartides.
 - `js/ui.js`: navegació i components visuals.
 - `js/app.js`: coordinació i gestió d'esdeveniments.
 - `database/schema.sql`: taula, RLS, índex i triggers.
 - `supabase/functions/delete-account`: eliminació administrativa segura.
 
-## 7. API reutilitzable
+## 8. API reutilitzable
 
 `js/auth.js` ofereix:
 
@@ -93,7 +105,7 @@ Sense desplegar aquesta funció, el botó mostra un error i no simula una elimin
 
 Per reutilitzar-la, importa les funcions necessàries i deixa `app.js` exclusivament com a adaptador de UI. `auth.js` no accedeix a elements HTML.
 
-## 8. Verificació funcional
+## 9. Verificació funcional
 
 1. Registra un usuari nou i comprova el correu.
 2. Confirma que no pots iniciar sessió abans de verificar.

@@ -2,6 +2,7 @@ import { supabase, supabaseConfigured } from "./supabase.js";
 import * as auth from "./auth.js";
 import * as validation from "./validation.js";
 import { bindPasswordToggles, clearFieldErrors, clearMessage, setFieldError, setLoading, showMessage, showScreen } from "./ui.js";
+import { hasOAuthAuthorizationRequest, initializeOAuthConsent, isOAuthConsentRoute } from "./oauth-consent.js";
 
 let pendingVerificationEmail = "";
 let editableProfile = null;
@@ -70,6 +71,11 @@ async function renderPrivateScreen(targetScreen = "private") {
 }
 
 async function checkSessionAndHash() {
+  if (isOAuthConsentRoute() || hasOAuthAuthorizationRequest()) {
+    await initializeOAuthConsent();
+    return;
+  }
+
   if (!supabaseConfigured) {
     showScreen("login");
     showMessage("Configura les credencials públiques de Supabase a js/config.js.", "error");
@@ -145,7 +151,8 @@ document.getElementById("login-form").addEventListener("submit", async (event) =
   try {
     await auth.signIn(values.email.trim(), values.password);
     clearMessage();
-    await renderPrivateScreen();
+    if (hasOAuthAuthorizationRequest()) await initializeOAuthConsent({ retry: true });
+    else await renderPrivateScreen();
   } catch (error) {
     pendingVerificationEmail = error.email || values.email.trim();
     showMessage(mapError(error), "error");
@@ -418,9 +425,11 @@ if (supabaseConfigured) {
       showScreen("reset-password");
     }
     if (event === "SIGNED_IN") {
-      auth.isAuthenticated().then((authenticated) => {
-        if (authenticated) renderPrivateScreen();
-      });
+      if (!hasOAuthAuthorizationRequest() && !isOAuthConsentRoute()) {
+        auth.isAuthenticated().then((authenticated) => {
+          if (authenticated) renderPrivateScreen();
+        });
+      }
     }
     if (event === "SIGNED_OUT") {
       passwordRecoveryInProgress = false;
