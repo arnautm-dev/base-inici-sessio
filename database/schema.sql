@@ -14,7 +14,8 @@ alter table public.profiles
   add column if not exists birth_date date,
   add column if not exists gender text,
   add column if not exists phone text,
-  add column if not exists country text;
+  add column if not exists country text,
+  add column if not exists services text[] not null default '{}'::text[];
 
 alter table public.profiles
   drop constraint if exists profiles_birth_date_check,
@@ -41,22 +42,33 @@ create unique index if not exists profiles_username_lower_idx
 
 alter table public.profiles enable row level security;
 grant select on table public.profiles to authenticated;
-grant update on table public.profiles to authenticated;
+revoke update on table public.profiles from anon, authenticated;
+grant update (full_name, username, birth_date, gender, phone, country)
+  on table public.profiles to authenticated;
 
 drop policy if exists "Users can view their own profile" on public.profiles;
 create policy "Users can view their own profile"
   on public.profiles
   for select
   to authenticated
-  using ((select auth.uid()) = id);
+  using (
+    (select auth.uid()) = id
+    and (select auth.jwt() ->> 'client_id') is null
+  );
 
 drop policy if exists "Users can update their own profile" on public.profiles;
 create policy "Users can update their own profile"
   on public.profiles
   for update
   to authenticated
-  using ((select auth.uid()) = id)
-  with check ((select auth.uid()) = id);
+  using (
+    (select auth.uid()) = id
+    and (select auth.jwt() ->> 'client_id') is null
+  )
+  with check (
+    (select auth.uid()) = id
+    and (select auth.jwt() ->> 'client_id') is null
+  );
 
 -- The trigger creates the profile from safe auth metadata.
 create or replace function public.handle_new_user()
@@ -140,6 +152,60 @@ create trigger profiles_set_updated_at
   before update on public.profiles
   for each row execute function public.update_profile_timestamp();
 
+-- Only the trusted OAuth consent Edge Function can record an approved service.
+create or replace function public.record_oauth_service(p_user_id uuid, p_service text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if p_service is null or p_service not in ('noteflow55', 'estudipro') then
+    raise exception 'Invalid OAuth service';
+  end if;
+
+  update public.profiles
+  set services = case
+    when p_service = any(coalesce(services, '{}'::text[]))
+      then coalesce(services, '{}'::text[])
+    else array_append(coalesce(services, '{}'::text[]), p_service)
+  end
+  where id = p_user_id;
+
+  if not found then
+    raise exception 'Profile not found';
+  end if;
+end;
+$$;
+
+revoke all on function public.record_oauth_service(uuid, text) from public, anon, authenticated;
+grant execute on function public.record_oauth_service(uuid, text) to service_role;
+
+-- Only the trusted OAuth revocation Edge Function can remove a service grant.
+create or replace function public.remove_oauth_service(p_user_id uuid, p_service text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if p_service is null or p_service not in ('noteflow55', 'estudipro') then
+    raise exception 'Invalid OAuth service';
+  end if;
+
+  update public.profiles
+  set services = array_remove(coalesce(services, '{}'::text[]), p_service)
+  where id = p_user_id;
+
+  if not found then
+    raise exception 'Profile not found';
+  end if;
+end;
+$$;
+
+revoke all on function public.remove_oauth_service(uuid, text) from public, anon, authenticated;
+grant execute on function public.remove_oauth_service(uuid, text) to service_role;
+
 -- Public username availability check used before registration.
 create or replace function public.is_username_available(p_username text)
 returns boolean
@@ -158,18 +224,31 @@ as $$
 $$;
 
 -- Resolves a username to the email used by Supabase Password authentication.
+-- OAuth clients are not allowed to use this function.
 create or replace function public.get_email_by_username(p_username text)
 returns text
-language sql
+language plpgsql
 security definer
-set search_path = public, auth
+set search_path = ''
 stable
 as $$
-  select u.email
-  from public.profiles p
-  join auth.users u on u.id = p.id
-  where lower(p.username) = lower(p_username)
-  limit 1;
+begin
+  if coalesce(auth.jwt() ->> 'client_id', '') <> '' then
+    raise exception 'OAuth clients cannot use this function';
+  end if;
+
+  if p_username !~ '^[A-Za-z0-9._]{3,30}$' then
+    return null;
+  end if;
+
+  return (
+    select u.email
+    from public.profiles p
+    join auth.users u on u.id = p.id
+    where lower(p.username) = lower(p_username)
+    limit 1
+  );
+end;
 $$;
 
 revoke all on function public.get_email_by_username(text) from public, anon, authenticated;

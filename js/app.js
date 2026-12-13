@@ -2,10 +2,16 @@ import { supabase, supabaseConfigured } from "./supabase.js";
 import * as auth from "./auth.js";
 import * as validation from "./validation.js";
 import { bindPasswordToggles, clearFieldErrors, clearMessage, setFieldError, setLoading, showMessage, showScreen } from "./ui.js";
+import { getOAuthAuthorizationId, hasOAuthAuthorizationRequest, initializeOAuthConsent, isOAuthConsentRoute } from "./oauth-consent.js";
 
 let pendingVerificationEmail = "";
 let editableProfile = null;
 let passwordRecoveryInProgress = false;
+
+const profileServiceLabels = new Map([
+  ["noteflow55", "Noteflow55"],
+  ["estudipro", "EstudiPro"]
+]);
 
 function formValues(form) {
   return Object.fromEntries(new FormData(form).entries());
@@ -18,6 +24,35 @@ function fillEditProfileForm(profile) {
   document.getElementById("edit-phone").value = profile?.phone || "";
   document.getElementById("edit-country").value = profile?.country || "";
   clearFieldErrors(document.getElementById("edit-profile-form"));
+}
+
+function renderProfileServices(services) {
+  const list = document.getElementById("profile-services");
+  const serviceIds = Array.isArray(services) ? services.filter((service) => typeof service === "string") : [];
+
+  list.replaceChildren();
+  if (serviceIds.length === 0) {
+    const item = document.createElement("li");
+    item.textContent = "No tens cap servei autoritzat.";
+    list.append(item);
+    return;
+  }
+
+  serviceIds.forEach((service) => {
+    const item = document.createElement("li");
+    item.className = "profile-services__item";
+    const name = document.createElement("span");
+    name.className = "profile-services__name";
+    name.textContent = profileServiceLabels.get(service) || service;
+    const revokeButton = document.createElement("button");
+    revokeButton.className = "profile-services__revoke";
+    revokeButton.type = "button";
+    revokeButton.dataset.revokeService = service;
+    revokeButton.textContent = "Revocar";
+    revokeButton.setAttribute("aria-label", `Revocar l’accés de ${name.textContent}`);
+    item.append(name, revokeButton);
+    list.append(item);
+  });
 }
 
 function mapError(error) {
@@ -62,6 +97,7 @@ async function renderPrivateScreen(targetScreen = "private") {
     document.getElementById("profile-phone").textContent = profile?.phone || "No proporcionat";
     document.getElementById("profile-country").textContent = profile?.country || "—";
     document.getElementById("profile-created-at").textContent = new Date(user.created_at).toLocaleDateString("ca-ES");
+    renderProfileServices(profile?.services);
     if (targetScreen === "edit-profile") fillEditProfileForm(profile);
     showScreen(targetScreen);
   } catch (error) {
@@ -70,6 +106,11 @@ async function renderPrivateScreen(targetScreen = "private") {
 }
 
 async function checkSessionAndHash() {
+  if (isOAuthConsentRoute() || hasOAuthAuthorizationRequest()) {
+    await initializeOAuthConsent();
+    return;
+  }
+
   if (!supabaseConfigured) {
     showScreen("login");
     showMessage("Configura les credencials públiques de Supabase a js/config.js.", "error");
@@ -145,7 +186,8 @@ document.getElementById("login-form").addEventListener("submit", async (event) =
   try {
     await auth.signIn(values.email.trim(), values.password);
     clearMessage();
-    await renderPrivateScreen();
+    if (hasOAuthAuthorizationRequest()) await initializeOAuthConsent({ retry: true });
+    else await renderPrivateScreen();
   } catch (error) {
     pendingVerificationEmail = error.email || values.email.trim();
     showMessage(mapError(error), "error");
@@ -192,7 +234,8 @@ signupForm.addEventListener("submit", async (event) => {
       gender: values.gender,
       phone: values.phone.trim(),
       country: values.country.trim(),
-      password: values.password
+      password: values.password,
+      authorizationId: getOAuthAuthorizationId()
     });
     pendingVerificationEmail = values.email.trim();
     document.getElementById("verification-email").textContent = pendingVerificationEmail;
@@ -233,7 +276,7 @@ document.getElementById("resend-verification").addEventListener("click", async (
   const button = event.currentTarget;
   setLoading(button, true);
   try {
-    await auth.resendVerification(pendingVerificationEmail);
+    await auth.resendVerification(pendingVerificationEmail, getOAuthAuthorizationId());
     showMessage("Hem tornat a enviar el correu de verificació.", "success");
   } catch (error) {
     showMessage(mapError(error), "error");
@@ -384,6 +427,56 @@ document.getElementById("logout-button").addEventListener("click", async (event)
   }
 });
 
+const revokeServiceDialog = document.getElementById("revoke-service-dialog");
+let pendingServiceRevocation = null;
+document.getElementById("profile-services").addEventListener("click", (event) => {
+  if (!(event.target instanceof Element)) return;
+  const button = event.target.closest("[data-revoke-service]");
+  if (!button) return;
+  pendingServiceRevocation = button.dataset.revokeService;
+  document.getElementById("revoke-service-name").textContent =
+    profileServiceLabels.get(pendingServiceRevocation) || pendingServiceRevocation;
+  document.getElementById("revoke-service-error").hidden = true;
+  revokeServiceDialog.showModal();
+});
+document.getElementById("revoke-service-cancel").addEventListener("click", () => {
+  pendingServiceRevocation = null;
+  revokeServiceDialog.close();
+});
+document.getElementById("revoke-service-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!pendingServiceRevocation) return;
+  const service = pendingServiceRevocation;
+  const serviceName = profileServiceLabels.get(service) || service;
+  const button = document.getElementById("revoke-service-confirm");
+  setLoading(button, true);
+  try {
+    await auth.revokeOAuthService(service);
+    if (editableProfile) {
+      const services = Array.isArray(editableProfile.services) ? editableProfile.services : [];
+      editableProfile.services = services.filter((item) => item !== service);
+    }
+    renderProfileServices(editableProfile?.services);
+    pendingServiceRevocation = null;
+    revokeServiceDialog.close();
+    showMessage(`S’ha revocat l’accés de ${serviceName}. Les dades del servei no s’han eliminat.`, "success");
+  } catch (error) {
+    const errorNotice = document.getElementById("revoke-service-error");
+    if (error?.message === "OAuth access was revoked, but the service list could not be updated") {
+      pendingServiceRevocation = null;
+      revokeServiceDialog.close();
+      showMessage("L’accés s’ha revocat, però no s’ha pogut actualitzar la llista. Comprova que la migració OAuth estigui aplicada.", "error");
+    } else {
+      errorNotice.textContent = error?.message === "OAuth service is not configured"
+        ? "Aquest servei no està configurat per a la revocació. Consulta l’administrador."
+        : "No s’ha pogut revocar l’accés. Torna-ho a provar.";
+      errorNotice.hidden = false;
+    }
+  } finally {
+    setLoading(button, false);
+  }
+});
+
 const deleteDialog = document.getElementById("delete-account-dialog");
 document.getElementById("delete-account-button").addEventListener("click", () => {
   document.getElementById("delete-confirmation").value = "";
@@ -418,9 +511,11 @@ if (supabaseConfigured) {
       showScreen("reset-password");
     }
     if (event === "SIGNED_IN") {
-      auth.isAuthenticated().then((authenticated) => {
-        if (authenticated) renderPrivateScreen();
-      });
+      if (!hasOAuthAuthorizationRequest() && !isOAuthConsentRoute()) {
+        auth.isAuthenticated().then((authenticated) => {
+          if (authenticated) renderPrivateScreen();
+        });
+      }
     }
     if (event === "SIGNED_OUT") {
       passwordRecoveryInProgress = false;
