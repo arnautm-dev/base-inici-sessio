@@ -64,16 +64,18 @@ La columna `profiles.services` desa els identificadors interns dels serveis que 
 
 El registre es fa a [`supabase/functions/oauth-consent-approve/index.ts`](supabase/functions/oauth-consent-approve/index.ts): valida el token i la sol·licitud pendent amb Supabase Auth, obté el `client_id` retornat per Auth, aprova la sol·licitud i només llavors registra el servei via RPC. La decisió de rebutjar continua passant directament per `denyAuthorization` i no modifica `services`.
 
-Cal configurar al servidor Supabase les variables `NOTEFLOW55_OAUTH_CLIENT_ID` i `ESTUDIPRO_OAUTH_CLIENT_ID` amb els IDs exactes dels clients OAuth registrats a **Authentication > OAuth Apps**. Aquests valors no són al repositori i no es dedueixen del nom visible del client. Un client no mapejat es rebutja sense aprovar-lo; això evita registrar un nom triat per l’aplicació. Després, deploya `oauth-consent-approve` amb `--no-verify-jwt`; la funció valida el JWT de l’usuari internament i necessita `SUPABASE_SERVICE_ROLE_KEY` només com a secret del backend. No posis aquesta clau a Netlify ni al navegador.
+Cal configurar al servidor Supabase `NOTEFLOW55_OAUTH_CLIENT_ID` amb l’ID exacte de Noteflow55 i, només si EstudiPro està registrat, `ESTUDIPRO_OAUTH_CLIENT_ID` amb el seu ID exacte. Aquests valors no són al repositori i no es dedueixen del nom visible del client. Un client no mapejat es rebutja sense aprovar-lo; això evita registrar un nom triat per l’aplicació. Després, deploya `oauth-consent-approve` amb `--no-verify-jwt`; la funció valida el JWT de l’usuari internament i necessita `SUPABASE_SERVICE_ROLE_KEY` només com a secret del backend. No posis aquesta clau a Netlify ni al navegador.
 
 Amb la CLI vinculada al projecte, configura els IDs i desplega la funció:
 
 ```powershell
-supabase secrets set NOTEFLOW55_OAUTH_CLIENT_ID="ID_NOTEFLOW55" ESTUDIPRO_OAUTH_CLIENT_ID="ID_ESTUDIPRO"
+supabase secrets set NOTEFLOW55_OAUTH_CLIENT_ID="ID_NOTEFLOW55"
+# Executa aquesta ordre només si EstudiPro ja està registrat:
+supabase secrets set ESTUDIPRO_OAUTH_CLIENT_ID="ID_ESTUDIPRO"
 supabase functions deploy oauth-consent-approve --no-verify-jwt
 ```
 
-Substitueix els dos valors per `Client ID` de cada aplicació al Dashboard.
+Substitueix cada valor per `Client ID` de l’aplicació corresponent al Dashboard. Si encara no has vinculat la CLI al projecte, executa `supabase link --project-ref <project-ref>` abans.
 
 La URL i la clau administrativa necessàries per la funció són secrets disponibles al runtime d’Edge Functions de Supabase; no cal copiar-les a Netlify.
 

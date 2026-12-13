@@ -28,12 +28,13 @@ Deno.serve(async (request) => {
   const noteflowClientId = Deno.env.get("NOTEFLOW55_OAUTH_CLIENT_ID")?.trim();
   const estudiProClientId = Deno.env.get("ESTUDIPRO_OAUTH_CLIENT_ID")?.trim();
 
-  if (
-    !supabaseUrl || !serviceRoleKey || !noteflowClientId || !estudiProClientId
-  ) {
+  if (!supabaseUrl || !serviceRoleKey) {
     return jsonResponse({ error: "Server configuration missing" }, 500);
   }
-  if (noteflowClientId === estudiProClientId) {
+  if (
+    noteflowClientId && estudiProClientId &&
+    noteflowClientId === estudiProClientId
+  ) {
     return jsonResponse({ error: "OAuth client mapping is ambiguous" }, 500);
   }
 
