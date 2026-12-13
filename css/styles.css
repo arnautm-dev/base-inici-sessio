@@ -222,14 +222,39 @@ select.is-invalid { border-color: var(--error); }
   padding: 0;
   list-style: none;
 }
-.profile-services__list li {
+.profile-services__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   border: 1px solid var(--border);
   border-radius: 9px;
   padding: 10px 12px;
   background: #f8fafb;
+}
+.profile-services__name {
   font-weight: 700;
   overflow-wrap: anywhere;
 }
+.profile-services__revoke {
+  flex: 0 0 auto;
+  min-height: 34px;
+  border: 1px solid #e4b9bd;
+  border-radius: 7px;
+  padding: 5px 9px;
+  background: #fff6f7;
+  color: var(--danger);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.profile-services__revoke:hover { background: #fce8ea; }
+.profile-services__revoke:focus-visible {
+  outline: 2px solid var(--danger);
+  outline-offset: 2px;
+}
+.profile-services__revoke:disabled { cursor: wait; opacity: 0.65; }
 .verified-mark {
   color: var(--success);
   font-size: 1.1rem;

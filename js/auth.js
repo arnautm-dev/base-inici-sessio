@@ -121,6 +121,29 @@ export async function getProfile(userId) {
   return data;
 }
 
+export async function revokeOAuthService(service) {
+  requireSupabase();
+  const session = await getCurrentSession();
+  if (!session) throw new Error("An authenticated session is required.");
+  const { data, error } = await supabase.functions.invoke("oauth-revoke-service", {
+    body: {
+      service,
+      refresh_token: session.refresh_token
+    }
+  });
+  if (error) {
+    let responseBody = null;
+    if (error.context instanceof Response) {
+      responseBody = await error.context.clone().json().catch(() => null);
+    }
+    if (typeof responseBody?.error === "string") {
+      throw new Error(responseBody.error);
+    }
+    throw error;
+  }
+  return data;
+}
+
 export async function updateProfile(userId, profile) {
   requireSupabase();
   const { error } = await supabase

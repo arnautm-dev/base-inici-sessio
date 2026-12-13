@@ -326,6 +326,22 @@
       </form>
     </dialog>
 
+    <dialog id="revoke-service-dialog" class="dialog">
+      <form id="revoke-service-form">
+        <h2>Revocar l’accés?</h2>
+        <p>
+          <strong id="revoke-service-name"></strong> perdrà l’accés al teu compte.
+          S’invalidaran les sessions i els tokens de renovació actius d’aquest servei.
+          Les dades desades al servei no s’eliminaran. Vols continuar?
+        </p>
+        <div id="revoke-service-error" class="notice notice--error" role="alert" hidden></div>
+        <div class="dialog__actions">
+          <button class="button button--ghost" type="button" id="revoke-service-cancel">Cancel·lar</button>
+          <button class="button button--danger" type="submit" id="revoke-service-confirm">Revocar l’accés</button>
+        </div>
+      </form>
+    </dialog>
+
     <script type="module" src="/js/app.js"></script>
   </body>
 </html>

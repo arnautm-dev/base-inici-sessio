@@ -60,26 +60,27 @@ Netlify ha de servir `index.html` per a `/oauth/consent`; el fallback ja està c
 
 ## 6. Registre de serveis OAuth autoritzats
 
-La columna `profiles.services` desa els identificadors interns dels serveis que l’usuari ha autoritzat. Per a una base de dades existent, executa manualment [`database/migrations/20261213_profiles_services.sql`](database/migrations/20261213_profiles_services.sql) a Supabase; per a una instal·lació nova, `database/schema.sql` ja inclou els canvis. La migració manté les dades existents, limita l’`UPDATE` dels usuaris a les altres columnes i exposa una funció SQL que només pot executar `service_role`.
+La columna `profiles.services` desa els identificadors interns dels serveis que l’usuari ha autoritzat. Per a una base de dades existent, executa manualment [`database/migrations/20261213_profiles_services.sql`](database/migrations/20261213_profiles_services.sql) i [`database/migrations/20261213_revoke_oauth_service.sql`](database/migrations/20261213_revoke_oauth_service.sql) a Supabase; per a una instal·lació nova, `database/schema.sql` ja inclou els canvis. Les funcions SQL que registren o treuen serveis només les pot executar `service_role`.
 
 El registre es fa a [`supabase/functions/oauth-consent-approve/index.ts`](supabase/functions/oauth-consent-approve/index.ts): valida el token i la sol·licitud pendent amb Supabase Auth, obté el `client_id` retornat per Auth, aprova la sol·licitud i només llavors registra el servei via RPC. La decisió de rebutjar continua passant directament per `denyAuthorization` i no modifica `services`.
 
-Cal configurar al servidor Supabase `NOTEFLOW55_OAUTH_CLIENT_ID` amb l’ID exacte de Noteflow55 i, només si EstudiPro està registrat, `ESTUDIPRO_OAUTH_CLIENT_ID` amb el seu ID exacte. Aquests valors no són al repositori i no es dedueixen del nom visible del client. Un client no mapejat es rebutja sense aprovar-lo; això evita registrar un nom triat per l’aplicació. Després, deploya `oauth-consent-approve` amb `--no-verify-jwt`; la funció valida el JWT de l’usuari internament i necessita `SUPABASE_SERVICE_ROLE_KEY` només com a secret del backend. No posis aquesta clau a Netlify ni al navegador.
+La revocació es fa des de la llista de serveis de l’espai privat. `oauth-revoke-service` valida la sessió de l’usuari i crida `auth.oauth.revokeGrant(clientId)`, que invalida les sessions i els refresh tokens OAuth d’aquell servei; després treu el seu identificador de `profiles.services`. No esborra les dades que el servei ja hagi desat: cal eliminar-les al mateix servei.
 
-Amb la CLI vinculada al projecte, configura els IDs i desplega la funció:
+Cal configurar al servidor Supabase `NOTEFLOW55_OAUTH_CLIENT_ID` amb l’ID exacte de Noteflow55 i, només si EstudiPro està registrat, `ESTUDIPRO_OAUTH_CLIENT_ID` amb el seu ID exacte. Aquests valors no són al repositori i no es dedueixen del nom visible del client. Un client no mapejat es rebutja sense aprovar-lo ni revocar-lo. Les dues funcions validen els JWT dels usuaris internament i necessiten `SUPABASE_SERVICE_ROLE_KEY` només com a secret del backend. No posis aquesta clau a Netlify ni al navegador.
+
+Amb la CLI vinculada al projecte, configura els IDs i desplega les funcions:
 
 ```powershell
 supabase secrets set NOTEFLOW55_OAUTH_CLIENT_ID="ID_NOTEFLOW55"
 # Executa aquesta ordre només si EstudiPro ja està registrat:
 supabase secrets set ESTUDIPRO_OAUTH_CLIENT_ID="ID_ESTUDIPRO"
 supabase functions deploy oauth-consent-approve --no-verify-jwt
+supabase functions deploy oauth-revoke-service --no-verify-jwt
 ```
 
 Substitueix cada valor per `Client ID` de l’aplicació corresponent al Dashboard. Si encara no has vinculat la CLI al projecte, executa `supabase link --project-ref <project-ref>` abans.
 
-La URL i la clau administrativa necessàries per la funció són secrets disponibles al runtime d’Edge Functions de Supabase; no cal copiar-les a Netlify.
-
-El projecte no implementa cap procés de revocació OAuth; per tant, no s’ha afegit revocació ni eliminació automàtica de serveis. Si es crea un mecanisme de revocació més endavant, caldrà comptar totes les concessions actives abans de treure un identificador de `services`.
+La URL i la clau administrativa necessàries per les funcions són secrets disponibles al runtime d’Edge Functions de Supabase; no cal copiar-les a Netlify.
 
 ## 7. Eliminació segura del compte
 
@@ -109,8 +110,10 @@ Sense desplegar aquesta funció, el botó mostra un error i no simula una elimin
 - `js/app.js`: coordinació i gestió d'esdeveniments.
 - `database/schema.sql`: taula, RLS, índex i triggers.
 - `database/migrations/20261213_profiles_services.sql`: migració de serveis OAuth per a projectes existents.
+- `database/migrations/20261213_revoke_oauth_service.sql`: funció SQL per retirar el registre després de revocar OAuth.
 - `supabase/functions/delete-account`: eliminació administrativa segura.
 - `supabase/functions/oauth-consent-approve`: aprovació i registre segur dels serveis OAuth.
+- `supabase/functions/oauth-revoke-service`: revocació segura de les autoritzacions dels serveis OAuth.
 
 ## 9. API reutilitzable
 
