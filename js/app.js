@@ -5,6 +5,7 @@ import { bindPasswordToggles, clearFieldErrors, clearMessage, setFieldError, set
 
 let pendingVerificationEmail = "";
 let editableProfile = null;
+let passwordRecoveryInProgress = false;
 
 function formValues(form) {
   return Object.fromEntries(new FormData(form).entries());
@@ -75,7 +76,17 @@ async function checkSessionAndHash() {
     return;
   }
 
-  const hash = window.location.hash.replace("#", "");
+  const hash = window.location.hash.slice(1);
+  const hashParams = new URLSearchParams(hash);
+  if (hashParams.get("type") === "recovery") {
+    const session = await auth.getCurrentSession();
+    if (session) showScreen("reset-password");
+    else {
+      showScreen("reset-request");
+      showMessage("L'enllaç no és vàlid o ha caducat. Sol·licita'n un de nou.", "error");
+    }
+    return;
+  }
   if (hash === "reset-password") {
     const session = await auth.getCurrentSession();
     if (session) showScreen("reset-password");
@@ -96,7 +107,8 @@ async function checkSessionAndHash() {
 
   const authenticated = await auth.isAuthenticated();
   if (authenticated) {
-    if (hash === "change-password") showScreen("change-password");
+    if (passwordRecoveryInProgress) showScreen("reset-password");
+    else if (hash === "change-password") showScreen("change-password");
     else if (hash === "edit-profile") await renderPrivateScreen("edit-profile");
     else await renderPrivateScreen();
   } else if (hash === "login" || !hash || ["private", "change-password", "edit-profile"].includes(hash)) {
@@ -261,12 +273,17 @@ document.getElementById("reset-password-form").addEventListener("submit", async 
   if (Object.keys(errors).length) return;
   const button = form.querySelector("button[type='submit']");
   setLoading(button, true);
+  let passwordUpdated = false;
   try {
     await auth.updatePassword(values.password);
+    passwordUpdated = true;
+    await auth.signOut();
     showMessage("La contrasenya s'ha actualitzat correctament.", "success");
     showScreen("login");
   } catch (error) {
-    showMessage(mapError(error), "error");
+    showMessage(passwordUpdated
+      ? "La contrasenya s'ha canviat, però no s'ha pogut tancar la sessió. Tanca-la manualment."
+      : mapError(error), "error");
   } finally {
     setLoading(button, false);
   }
@@ -396,13 +413,17 @@ document.getElementById("delete-account-form").addEventListener("submit", async 
 
 if (supabaseConfigured) {
   supabase.auth.onAuthStateChange((event) => {
-    if (event === "PASSWORD_RECOVERY") showScreen("reset-password");
+    if (event === "PASSWORD_RECOVERY") {
+      passwordRecoveryInProgress = true;
+      showScreen("reset-password");
+    }
     if (event === "SIGNED_IN") {
       auth.isAuthenticated().then((authenticated) => {
         if (authenticated) renderPrivateScreen();
       });
     }
     if (event === "SIGNED_OUT") {
+      passwordRecoveryInProgress = false;
       const hash = window.location.hash;
       if (!["#signup", "#reset-request", "#reset-password"].includes(hash)) showScreen("login");
     }

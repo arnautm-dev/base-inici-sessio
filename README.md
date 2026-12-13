@@ -1,4 +1,4 @@
-# AuthBase
+# AuthIdenta
 
 Base estàtica d'autenticació amb HTML, CSS i JavaScript pur. Utilitza Supabase Auth i Supabase Database; no inclou backend pròpi.
 
@@ -16,7 +16,7 @@ Base estàtica d'autenticació amb HTML, CSS i JavaScript pur. Utilitza Supabase
 
 L'aplicació utilitza aquests retorns:
 - Verificació i inici de sessió: `#login`
-- Recuperació de contrasenya: `#reset-password`
+- Recuperació de contrasenya: l'URL base de l'aplicació (Supabase retorna el token de recuperació al fragment de la URL i l'aplicació obre el formulari després de validar la sessió).
 
 ## 2. Configurar el correu
 

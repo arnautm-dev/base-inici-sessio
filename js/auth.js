@@ -54,7 +54,7 @@ export async function signOut() {
 export async function resetPassword(email) {
   requireSupabase();
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${APP_URL}#reset-password`
+    redirectTo: APP_URL
   });
   if (error) throw error;
 }
