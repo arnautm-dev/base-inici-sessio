@@ -167,18 +167,31 @@ as $$
 $$;
 
 -- Resolves a username to the email used by Supabase Password authentication.
+-- OAuth clients are not allowed to use this function.
 create or replace function public.get_email_by_username(p_username text)
 returns text
-language sql
+language plpgsql
 security definer
-set search_path = public, auth
+set search_path = ''
 stable
 as $$
-  select u.email
-  from public.profiles p
-  join auth.users u on u.id = p.id
-  where lower(p.username) = lower(p_username)
-  limit 1;
+begin
+  if coalesce(auth.jwt() ->> 'client_id', '') <> '' then
+    raise exception 'OAuth clients cannot use this function';
+  end if;
+
+  if p_username !~ '^[A-Za-z0-9._]{3,30}$' then
+    return null;
+  end if;
+
+  return (
+    select u.email
+    from public.profiles p
+    join auth.users u on u.id = p.id
+    where lower(p.username) = lower(p_username)
+    limit 1
+  );
+end;
 $$;
 
 revoke all on function public.get_email_by_username(text) from public, anon, authenticated;

@@ -169,37 +169,69 @@ export async function initializeOAuthConsent({ retry = false } = {}) {
   }
 }
 
+
 async function submitDecision(decision) {
-  if (state !== "ready" || !currentAuthorizationId || !supabase) return;
-
-  state = "submitting";
-  const elements = consentElements();
-  setLoading(elements.approve, true, "Processant…");
-  elements.deny.disabled = true;
-  elements.error.hidden = true;
-
-  try {
-    const response = decision === "approve"
-      ? await supabase.auth.oauth.approveAuthorization(currentAuthorizationId)
-      : await supabase.auth.oauth.denyAuthorization(currentAuthorizationId);
-    if (response.error) throw response.error;
-    if (typeof response.data?.redirect_url !== "string" || !response.data.redirect_url) {
-      throw new Error("Supabase no ha retornat una destinació vàlida per completar l’autorització.");
+    if (
+        state !== "ready" ||
+        !currentAuthorizationId ||
+        !supabase ||
+        !["approve", "deny"].includes(decision)
+    ) {
+        return;
     }
 
-    state = "redirecting";
-    window.location.assign(response.data.redirect_url);
-  } catch (error) {
-    state = "ready";
-    elements.error.textContent = error?.message || "No s’ha pogut processar la decisió.";
-    elements.error.hidden = false;
-  } finally {
-    if (state === "ready") {
-      setLoading(elements.approve, false);
-      elements.deny.disabled = false;
+    state = "submitting";
+
+    const elements = consentElements();
+    const activeButton = decision === "approve"
+        ? elements.approve
+        : elements.deny;
+
+    const inactiveButton = decision === "approve"
+        ? elements.deny
+        : elements.approve;
+
+    setLoading(activeButton, true, "Processant…");
+    inactiveButton.disabled = true;
+    elements.error.hidden = true;
+
+    try {
+        const response = decision === "approve"
+            ? await supabase.auth.oauth.approveAuthorization(currentAuthorizationId)
+            : await supabase.auth.oauth.denyAuthorization(currentAuthorizationId);
+
+        if (response.error) {
+            throw response.error;
+        }
+
+        if (
+            typeof response.data?.redirect_url !== "string" ||
+            !response.data.redirect_url
+        ) {
+            throw new Error(
+                "Supabase no ha retornat una destinació vàlida per completar l'autorització."
+            );
+        }
+
+        state = "redirecting";
+        window.location.assign(response.data.redirect_url);
+
+    } catch (error) {
+        state = "ready";
+
+        elements.error.textContent =
+            error?.message || "No s'ha pogut processar la decisió.";
+
+        elements.error.hidden = false;
+
+    } finally {
+        if (state === "ready") {
+            setLoading(activeButton, false);
+            inactiveButton.disabled = false;
+        }
     }
-  }
 }
+
 
 document.getElementById("oauth-approve-button").addEventListener("click", () => submitDecision("approve"));
 document.getElementById("oauth-deny-button").addEventListener("click", () => submitDecision("deny"));
