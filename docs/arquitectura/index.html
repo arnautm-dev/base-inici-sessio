@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ca">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Documentacio oficial d'AuthIdenta" />
+    <title>Documentacio d'AuthIdenta</title>
+    <link rel="icon" type="image/svg+xml" href="/assets/logo.svg" />
+    <link rel="stylesheet" href="/docs/docs.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#docs-content">Ves al contingut</a>
+    <header class="docs-header">
+      <a class="docs-brand" href="/docs" aria-label="AuthIdenta documentacio">
+        <img src="/assets/logo.svg" alt="" />
+        <span>AuthIdenta</span>
+      </a>
+      <nav class="docs-header__nav" aria-label="Navegacio principal">
+        <a href="/">Aplicacio</a>
+        <a href="/docs" aria-current="page">Documentacio</a>
+      </nav>
+      <form class="docs-search" id="docs-search" role="search">
+        <label for="docs-search-input">Cercar</label>
+        <input id="docs-search-input" type="search" autocomplete="off" placeholder="Cerca a la documentacio" />
+        <div id="docs-search-results" class="docs-search__results" hidden></div>
+      </form>
+      <button class="docs-language" id="docs-language" type="button" aria-label="Canviar a anglès">EN</button>
+      <button class="docs-menu-button" id="docs-menu-button" type="button" aria-expanded="false" aria-controls="docs-sidebar">Menu</button>
+    </header>
+    <div class="docs-layout">
+      <aside class="docs-sidebar" id="docs-sidebar" aria-label="Menu de documentacio">
+        <nav id="docs-navigation"></nav>
+      </aside>
+      <main class="docs-main" id="docs-content" tabindex="-1">
+        <article class="docs-article" id="docs-article"></article>
+        <nav class="docs-page-nav" id="docs-page-nav" aria-label="Pagines anterior i seguent"></nav>
+      </main>
+      <aside class="docs-toc" id="docs-toc" aria-label="En aquesta pagina"></aside>
+    </div>
+    <script type="module" src="/docs/docs.js"></script>
+  </body>
+</html>

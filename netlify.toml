@@ -9,6 +9,31 @@
     X-Frame-Options = "DENY"
 
 [[redirects]]
+  from = "/docs"
+  to = "/docs/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/docs/*"
+  to = "/docs/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/documentacio"
+  to = "/docs/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/documentation"
+  to = "/docs/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/help"
+  to = "/docs/index.html"
+  status = 200
+
+[[redirects]]
   from = "/*"
   to = "/index.html"
   status = 200
