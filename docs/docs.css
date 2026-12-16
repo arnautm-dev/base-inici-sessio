@@ -122,15 +122,30 @@ a { color: var(--primary); }
 }
 .docs-nav-section { margin-bottom: 16px; }
 .docs-nav-section summary {
+  display: flex;
+  align-items: center;
+  min-height: 28px;
   list-style: none;
   cursor: pointer;
   font-weight: 800;
   color: var(--text);
   margin-bottom: 6px;
+  line-height: 1.35;
 }
 .docs-nav-section summary::-webkit-details-marker { display: none; }
-.docs-nav-section summary::before { content: "›"; display: inline-block; margin-right: 7px; transition: transform 140ms; }
-.docs-nav-section[open] summary::before { transform: rotate(90deg); }
+.docs-nav-section summary::before {
+  content: "";
+  flex: 0 0 7px;
+  width: 7px;
+  height: 7px;
+  margin-right: 9px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transform-origin: 60% 60%;
+  transition: transform 140ms;
+}
+.docs-nav-section[open] summary::before { transform: rotate(45deg); }
 .docs-nav-section a {
   display: block;
   border-left: 2px solid transparent;
